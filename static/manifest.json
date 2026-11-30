@@ -1,0 +1,30 @@
+{
+  "name": "FujiScan - Klasifikasi Kematangan Apel Fuji KNN",
+  "short_name": "FujiScan",
+  "description": "Sistem Klasifikasi Kematangan Apel Fuji berbasis Ekstraksi Fitur RGB-HSV dan Algoritma KNN",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F7FB",
+  "theme_color": "#2563EB",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    }
+  ],
+  "categories": ["productivity", "utilities", "education"]
+}

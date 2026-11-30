@@ -1,0 +1,590 @@
+/**
+ * FujiScan - Apple Ripeness Classification Web PWA Frontend
+ */
+
+// Global State
+let currentSection = 'dashboard';
+let currentDatasetCategory = 'mentah';
+let deferredInstallPrompt = null;
+
+// DOM Elements
+document.addEventListener('DOMContentLoaded', () => {
+  initPWA();
+  initNavigation();
+  initClassification();
+  initDatasetManager();
+  initHistory();
+  loadDashboardData();
+});
+
+// ======================== PWA SUPPORT ========================
+function initPWA() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/static/sw.js')
+        .then(reg => console.log('ServiceWorker registered:', reg.scope))
+        .catch(err => console.log('ServiceWorker registration failed:', err));
+    });
+  }
+
+  const installBtn = document.getElementById('pwa-install-btn');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn) {
+      installBtn.style.display = 'flex';
+      installBtn.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          console.log('User response to install prompt:', outcome);
+          deferredInstallPrompt = null;
+          installBtn.style.display = 'none';
+        }
+      });
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    showToast('Aplikasi berhasil diinstal di perangkat Anda!', 'success');
+    if (installBtn) installBtn.style.display = 'none';
+  });
+}
+
+// ======================== NAVIGATION ========================
+function initNavigation() {
+  const navItems = document.querySelectorAll('.nav-item');
+  const sections = document.querySelectorAll('.page-section');
+  const pageTitle = document.getElementById('topbar-title');
+  const sidebar = document.querySelector('.sidebar');
+  const toggleBtn = document.getElementById('mobile-toggle');
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+    });
+  }
+
+  navItems.forEach(item => {
+    item.addEventListener('click', () => {
+      const target = item.dataset.target;
+      if (!target) return;
+
+      navItems.forEach(n => n.classList.remove('active'));
+      item.classList.add('active');
+
+      sections.forEach(s => s.classList.remove('active'));
+      const activeSection = document.getElementById(`section-${target}`);
+      if (activeSection) activeSection.classList.add('active');
+
+      pageTitle.textContent = item.querySelector('span').textContent;
+      currentSection = target;
+
+      // Close mobile menu
+      if (sidebar.classList.contains('open')) {
+        sidebar.classList.remove('open');
+      }
+
+      // Page specific data loaders
+      if (target === 'dashboard') loadDashboardData();
+      if (target === 'dataset') loadDatasetCategory(currentDatasetCategory);
+      if (target === 'evaluation') loadEvaluationData();
+      if (target === 'history') loadHistoryData();
+    });
+  });
+}
+
+// ======================== DASHBOARD ========================
+async function loadDashboardData() {
+  try {
+    const res = await fetch('/api/dashboard');
+    const data = await res.json();
+
+    if (data.status === 'success') {
+      document.getElementById('dash-total-dataset').textContent = data.dataset.total;
+      document.getElementById('dash-count-mentah').textContent = data.dataset.mentah;
+      document.getElementById('dash-count-setengah').textContent = data.dataset.setengah_matang;
+      document.getElementById('dash-count-matang').textContent = data.dataset.matang;
+
+      const modelBadge = document.getElementById('model-status-badge');
+      const topbarBadge = document.getElementById('topbar-model-badge');
+
+      if (data.model.is_trained) {
+        const text = `Model Aktif (K=${data.model.best_k}, Acc: ${(data.model.accuracy * 100).toFixed(1)}%)`;
+        modelBadge.textContent = 'Siap Digunakan';
+        modelBadge.className = 'badge-status ready';
+        topbarBadge.innerHTML = `<span class="status-dot"></span> ${text}`;
+        topbarBadge.className = 'badge-status ready';
+
+        document.getElementById('dash-model-acc').textContent = `${(data.model.accuracy * 100).toFixed(1)}%`;
+        document.getElementById('dash-model-k').textContent = `K = ${data.model.best_k}`;
+      } else {
+        modelBadge.textContent = 'Belum Dilatih';
+        modelBadge.className = 'badge-status not-ready';
+        topbarBadge.innerHTML = `<span class="status-dot"></span> Model Belum Dilatih`;
+        topbarBadge.className = 'badge-status not-ready';
+
+        document.getElementById('dash-model-acc').textContent = '-';
+        document.getElementById('dash-model-k').textContent = '-';
+      }
+    }
+  } catch (err) {
+    console.error('Error loading dashboard:', err);
+  }
+}
+
+// ======================== CLASSIFICATION ========================
+function initClassification() {
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const btnClassify = document.getElementById('btn-classify');
+  let selectedFile = null;
+
+  dropZone.addEventListener('click', () => fileInput.click());
+
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+      handleImageSelection(e.target.files[0]);
+    }
+  });
+
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('dragover');
+  });
+
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length > 0) {
+      handleImageSelection(e.dataTransfer.files[0]);
+    }
+  });
+
+  function handleImageSelection(file) {
+    if (!file.type.match('image.*')) {
+      showToast('Harap pilih file gambar (JPG, JPEG, PNG)', 'danger');
+      return;
+    }
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      document.getElementById('preview-original').src = e.target.result;
+      document.getElementById('preview-mask').src = '/static/icons/placeholder.png';
+      document.getElementById('preview-segmented').src = '/static/icons/placeholder.png';
+      document.getElementById('preview-row').style.display = 'flex';
+      btnClassify.disabled = false;
+      document.getElementById('results-card').style.display = 'none';
+      document.getElementById('fallback-alert').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  btnClassify.addEventListener('click', async () => {
+    if (!selectedFile) return;
+
+    const spinner = document.getElementById('classify-spinner');
+    spinner.style.display = 'inline-block';
+    btnClassify.disabled = true;
+
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+
+    try {
+      const res = await fetch('/api/classify', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+
+      if (data.status === 'success') {
+        renderClassificationResults(data.data);
+        showToast('Klasifikasi berhasil!', 'success');
+      } else {
+        showToast(data.message || 'Klasifikasi gagal', 'danger');
+      }
+    } catch (err) {
+      showToast('Terjadi kesalahan saat memproses gambar', 'danger');
+      console.error(err);
+    } finally {
+      spinner.style.display = 'none';
+      btnClassify.disabled = false;
+    }
+  });
+}
+
+function renderClassificationResults(res) {
+  // Update Preprocessing Images
+  document.getElementById('preview-mask').src = 'data:image/png;base64,' + res.mask_base64;
+  document.getElementById('preview-segmented').src = 'data:image/png;base64,' + res.segmented_base64;
+
+  // Fallback Warning
+  const fallbackAlert = document.getElementById('fallback-alert');
+  if (res.fallback_used && res.warning) {
+    fallbackAlert.textContent = 'Peringatan: ' + res.warning;
+    fallbackAlert.style.display = 'block';
+  } else {
+    fallbackAlert.style.display = 'none';
+  }
+
+  // Prediction Badge & Description
+  const badge = document.getElementById('result-badge');
+  badge.textContent = res.prediction_display;
+  badge.className = 'prediction-badge';
+
+  if (res.prediction_label === 'mentah') {
+    badge.classList.add('badge-mentah');
+  } else if (res.prediction_label === 'setengah_matang') {
+    badge.classList.add('badge-setengah');
+  } else {
+    badge.classList.add('badge-matang');
+  }
+
+  document.getElementById('result-desc').textContent = res.description;
+  document.getElementById('result-confidence').textContent = `Tingkat Keyakinan (Confidence): ${(res.confidence * 100).toFixed(1)}%`;
+
+  // Probabilities
+  const probs = res.probabilities || {};
+  const pMentah = (probs.mentah || 0) * 100;
+  const pSetengah = (probs.setengah_matang || 0) * 100;
+  const pMatang = (probs.matang || 0) * 100;
+
+  document.getElementById('prob-val-mentah').textContent = `${pMentah.toFixed(1)}%`;
+  document.getElementById('prob-bar-mentah').style.width = `${pMentah}%`;
+
+  document.getElementById('prob-val-setengah').textContent = `${pSetengah.toFixed(1)}%`;
+  document.getElementById('prob-bar-setengah').style.width = `${pSetengah}%`;
+
+  document.getElementById('prob-val-matang').textContent = `${pMatang.toFixed(1)}%`;
+  document.getElementById('prob-bar-matang').style.width = `${pMatang}%`;
+
+  // 6 RGB-HSV Features
+  const feat = res.features_dict;
+  document.getElementById('feat-r').textContent = feat.mean_r;
+  document.getElementById('feat-g').textContent = feat.mean_g;
+  document.getElementById('feat-b').textContent = feat.mean_b;
+  document.getElementById('feat-h').textContent = feat.mean_h;
+  document.getElementById('feat-s').textContent = feat.mean_s;
+  document.getElementById('feat-v').textContent = feat.mean_v;
+
+  document.getElementById('results-card').style.display = 'block';
+}
+
+// ======================== DATASET MANAGEMENT ========================
+function initDatasetManager() {
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentDatasetCategory = btn.dataset.category;
+      loadDatasetCategory(currentDatasetCategory);
+    });
+  });
+
+  // Upload New Dataset Image
+  const btnUploadModal = document.getElementById('btn-open-upload-modal');
+  const uploadModal = document.getElementById('dataset-upload-modal');
+  const closeModal = document.getElementById('close-upload-modal');
+  const formUploadDataset = document.getElementById('form-upload-dataset');
+
+  if (btnUploadModal) {
+    btnUploadModal.addEventListener('click', () => uploadModal.classList.add('active'));
+  }
+  if (closeModal) {
+    closeModal.addEventListener('click', () => uploadModal.classList.remove('active'));
+  }
+
+  if (formUploadDataset) {
+    formUploadDataset.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const files = document.getElementById('dataset-files').files;
+      const category = document.getElementById('dataset-target-category').value;
+
+      if (!files.length) {
+        showToast('Pilih setidaknya satu file gambar', 'danger');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('category', category);
+      for (let i = 0; i < files.length; i++) {
+        formData.append('files', files[i]);
+      }
+
+      try {
+        const res = await fetch('/api/dataset/upload', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast(data.message, 'success');
+          uploadModal.classList.remove('active');
+          formUploadDataset.reset();
+          loadDatasetCategory(currentDatasetCategory);
+          loadDashboardData();
+        } else {
+          showToast(data.message, 'danger');
+        }
+      } catch (err) {
+        showToast('Gagal mengunggah gambar ke dataset', 'danger');
+      }
+    });
+  }
+
+  // Retrain Model
+  const btnRetrain = document.getElementById('btn-retrain-model');
+  const retrainModal = document.getElementById('retrain-modal');
+  const closeRetrainModal = document.getElementById('close-retrain-modal');
+  const retrainLog = document.getElementById('retrain-log');
+
+  if (btnRetrain) {
+    btnRetrain.addEventListener('click', async () => {
+      retrainModal.classList.add('active');
+      retrainLog.textContent = 'Memulai proses ekstraksi fitur RGB-HSV dari seluruh dataset...\n';
+
+      try {
+        const res = await fetch('/api/train', { method: 'POST' });
+        const data = await res.json();
+
+        if (data.status === 'success') {
+          const evalRes = data.data;
+          retrainLog.textContent += `[✓] Ekstraksi fitur selesai.\n`;
+          retrainLog.textContent += `[✓] Total Sampel: ${evalRes.total_samples} (Train: ${evalRes.train_samples}, Test: ${evalRes.test_samples})\n`;
+          retrainLog.textContent += `[✓] Nilai K Terbaik Terpilih: K=${evalRes.best_k}\n`;
+          retrainLog.textContent += `[✓] Akurasi Uji: ${(evalRes.best_evaluation.accuracy * 100).toFixed(2)}%\n`;
+          retrainLog.textContent += `[✓] Model dan Scaler berhasil disimpan di folder models/!\n`;
+          showToast('Pelatihan ulang model berhasil!', 'success');
+          loadDashboardData();
+        } else {
+          retrainLog.textContent += `[X] Gagal melatih model: ${data.message}\n`;
+          showToast(data.message, 'danger');
+        }
+      } catch (err) {
+        retrainLog.textContent += `[X] Terjadi kesalahan koneksi server.\n`;
+        showToast('Terjadi kesalahan koneksi saat melatih model', 'danger');
+      }
+    });
+  }
+
+  if (closeRetrainModal) {
+    closeRetrainModal.addEventListener('click', () => retrainModal.classList.remove('active'));
+  }
+}
+
+async function loadDatasetCategory(category) {
+  const gallery = document.getElementById('dataset-gallery');
+  gallery.innerHTML = '<p style="color: var(--text-muted); padding: 20px;">Memuat data gambar...</p>';
+
+  try {
+    const res = await fetch(`/api/dataset/list?category=${category}`);
+    const data = await res.json();
+
+    if (data.status === 'success') {
+      const items = data.images;
+      document.getElementById('dataset-category-count').textContent = `Total: ${items.length} gambar`;
+
+      if (items.length === 0) {
+        gallery.innerHTML = '<p style="color: var(--text-muted); padding: 20px;">Belum ada gambar dalam kategori ini.</p>';
+        return;
+      }
+
+      gallery.innerHTML = items.map(img => `
+        <div class="dataset-item">
+          <img src="/api/dataset/image/${category}/${encodeURIComponent(img.filename)}" alt="${img.filename}" loading="lazy">
+          <div class="dataset-item-meta">
+            <span title="${img.filename}">${img.filename}</span>
+            <button class="btn-del-img" onclick="deleteDatasetImage('${category}', '${img.filename}')" title="Hapus Gambar">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+  } catch (err) {
+    gallery.innerHTML = '<p style="color: var(--danger); padding: 20px;">Gagal memuat dataset.</p>';
+  }
+}
+
+async function deleteDatasetImage(category, filename) {
+  if (!confirm(`Yakin ingin menghapus ${filename} dari dataset ${category}?`)) return;
+
+  try {
+    const res = await fetch(`/api/dataset/delete?category=${category}&filename=${encodeURIComponent(filename)}`, {
+      method: 'DELETE'
+    });
+    const data = await res.json();
+    if (data.status === 'success') {
+      showToast('Gambar berhasil dihapus', 'success');
+      loadDatasetCategory(category);
+      loadDashboardData();
+    } else {
+      showToast(data.message, 'danger');
+    }
+  } catch (err) {
+    showToast('Gagal menghapus gambar', 'danger');
+  }
+}
+
+// ======================== MODEL EVALUATION ========================
+async function loadEvaluationData() {
+  try {
+    const res = await fetch('/api/evaluation');
+    const data = await res.json();
+
+    if (data.status === 'success' && data.evaluation) {
+      const ev = data.evaluation;
+      const best = ev.best_evaluation;
+
+      document.getElementById('eval-k-best').textContent = `K = ${ev.best_k}`;
+      document.getElementById('eval-acc').textContent = `${(best.accuracy * 100).toFixed(1)}%`;
+      document.getElementById('eval-prec').textContent = `${(best.precision_weighted * 100).toFixed(1)}%`;
+      document.getElementById('eval-rec').textContent = `${(best.recall_weighted * 100).toFixed(1)}%`;
+      document.getElementById('eval-f1').textContent = `${(best.f1_weighted * 100).toFixed(1)}%`;
+
+      // Set Charts
+      if (data.confusion_matrix_img) {
+        document.getElementById('img-confusion-matrix').src = 'data:image/png;base64,' + data.confusion_matrix_img;
+      }
+      if (data.k_comparison_img) {
+        document.getElementById('img-k-comparison').src = 'data:image/png;base64,' + data.k_comparison_img;
+      }
+
+      // Classification Report Table
+      const reportTbody = document.getElementById('tbody-classification-report');
+      const rep = best.classification_report;
+      const rows = [];
+
+      for (const [key, val] of Object.entries(rep)) {
+        if (typeof val === 'object' && val.precision !== undefined) {
+          rows.push(`
+            <tr>
+              <td style="font-weight: 600;">${key}</td>
+              <td>${(val.precision * 100).toFixed(1)}%</td>
+              <td>${(val.recall * 100).toFixed(1)}%</td>
+              <td>${(val['f1-score'] * 100).toFixed(1)}%</td>
+              <td>${val.support}</td>
+            </tr>
+          `);
+        }
+      }
+      reportTbody.innerHTML = rows.join('');
+    } else {
+      showToast('Belum ada data evaluasi. Silakan latih model terlebih dahulu.', 'warning');
+    }
+  } catch (err) {
+    console.error('Error loading evaluation:', err);
+  }
+}
+
+// ======================== HISTORY ========================
+function initHistory() {
+  const btnClear = document.getElementById('btn-clear-history');
+  if (btnClear) {
+    btnClear.addEventListener('click', async () => {
+      if (!confirm('Hapus seluruh riwayat klasifikasi?')) return;
+      try {
+        const res = await fetch('/api/history/clear', { method: 'DELETE' });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast('Riwayat klasifikasi berhasil dibersihkan', 'success');
+          loadHistoryData();
+        }
+      } catch (err) {
+        showToast('Gagal membersihkan riwayat', 'danger');
+      }
+    });
+  }
+}
+
+async function loadHistoryData() {
+  const tbody = document.getElementById('tbody-history');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 20px; color: var(--text-muted);">Memuat riwayat...</td></tr>';
+
+  try {
+    const res = await fetch('/api/history');
+    const data = await res.json();
+
+    if (data.status === 'success') {
+      const list = data.history;
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 24px; color: var(--text-muted);">Belum ada riwayat klasifikasi tersimpan.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => `
+        <tr>
+          <td>
+            ${item.thumbnail_base64 
+              ? `<img src="data:image/jpeg;base64,${item.thumbnail_base64}" class="table-thumb" alt="${item.filename}">` 
+              : `<div class="table-thumb" style="background:#E2E8F0;display:flex;align-items:center;justify-content:center;font-size:10px;">IMG</div>`}
+          </td>
+          <td>
+            <div style="font-weight:600;color:var(--secondary);">${item.filename}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">${item.timestamp}</div>
+          </td>
+          <td>
+            <span class="prediction-badge ${
+              item.prediction === 'mentah' ? 'badge-mentah' :
+              item.prediction === 'setengah_matang' ? 'badge-setengah' : 'badge-matang'
+            }" style="font-size:0.8rem;padding:4px 10px;">
+              ${item.prediction.replace('_', ' ').toUpperCase()}
+            </span>
+          </td>
+          <td><strong>${(item.confidence * 100).toFixed(1)}%</strong></td>
+          <td>
+            <div style="font-size:0.75rem;font-family:monospace;">
+              R:${item.mean_r.toFixed(3)} | G:${item.mean_g.toFixed(3)} | B:${item.mean_b.toFixed(3)}<br>
+              H:${item.mean_h.toFixed(3)} | S:${item.mean_s.toFixed(3)} | V:${item.mean_v.toFixed(3)}
+            </div>
+          </td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="deleteHistoryItem(${item.id})" title="Hapus baris ini">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  } catch (err) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 20px; color: var(--danger);">Gagal memuat riwayat.</td></tr>';
+  }
+}
+
+async function deleteHistoryItem(id) {
+  try {
+    const res = await fetch(`/api/history/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.status === 'success') {
+      showToast('Baris riwayat berhasil dihapus', 'success');
+      loadHistoryData();
+    }
+  } catch (err) {
+    showToast('Gagal menghapus riwayat', 'danger');
+  }
+}
+
+// ======================== TOAST NOTIFICATION ========================
+function showToast(message, type = 'info') {
+  let container = document.querySelector('.toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
