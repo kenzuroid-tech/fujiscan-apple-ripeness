@@ -33,6 +33,8 @@ app = Flask(
 
 # Configuration
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16 MB max
+app.config["TEMPLATES_AUTO_RELOAD"] = True
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg"}
 
 # Instantiate Services
