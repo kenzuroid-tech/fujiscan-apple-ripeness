@@ -1,9 +1,10 @@
-const CACHE_NAME = 'fujiscan-cache-v1';
+const CACHE_NAME = 'fujiscan-cache-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/static/css/style.css',
   '/static/js/app.js',
   '/static/manifest.json',
+  '/static/images/hero-apples.jpg',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',
   '/static/icons/favicon.png'
@@ -32,7 +33,6 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Only handle GET requests and skip API calls from caching aggressively
   if (event.request.method !== 'GET' || event.request.url.includes('/api/')) {
     return;
   }
@@ -52,7 +52,6 @@ self.addEventListener('fetch', (event) => {
         });
         return networkResponse;
       }).catch(() => {
-        // Fallback for offline navigation
         if (event.request.mode === 'navigate') {
           return caches.match('/');
         }

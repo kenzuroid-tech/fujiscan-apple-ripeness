@@ -2,12 +2,10 @@
  * FujiScan - Apple Ripeness Classification Web PWA Frontend
  */
 
-// Global State
 let currentSection = 'dashboard';
 let currentDatasetCategory = 'mentah';
 let deferredInstallPrompt = null;
 
-// DOM Elements
 document.addEventListener('DOMContentLoaded', () => {
   initPWA();
   initNavigation();
@@ -32,12 +30,11 @@ function initPWA() {
     e.preventDefault();
     deferredInstallPrompt = e;
     if (installBtn) {
-      installBtn.style.display = 'flex';
+      installBtn.style.display = 'inline-flex';
       installBtn.addEventListener('click', async () => {
         if (deferredInstallPrompt) {
           deferredInstallPrompt.prompt();
-          const { outcome } = await deferredInstallPrompt.userChoice;
-          console.log('User response to install prompt:', outcome);
+          await deferredInstallPrompt.userChoice;
           deferredInstallPrompt = null;
           installBtn.style.display = 'none';
         }
@@ -52,44 +49,56 @@ function initPWA() {
 }
 
 // ======================== NAVIGATION ========================
-function initNavigation() {
+function navigateTo(target) {
   const navItems = document.querySelectorAll('.nav-item');
   const sections = document.querySelectorAll('.page-section');
-  const pageTitle = document.getElementById('topbar-title');
-  const sidebar = document.querySelector('.sidebar');
+  const navLinks = document.getElementById('nav-links');
+
+  navItems.forEach(n => {
+    n.classList.toggle('active', n.dataset.target === target);
+  });
+
+  sections.forEach(s => s.classList.remove('active'));
+  const activeSection = document.getElementById(`section-${target}`);
+  if (activeSection) activeSection.classList.add('active');
+
+  currentSection = target;
+
+  if (navLinks && navLinks.classList.contains('open')) {
+    navLinks.classList.remove('open');
+  }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (target === 'dashboard') loadDashboardData();
+  if (target === 'dataset') loadDatasetCategory(currentDatasetCategory);
+  if (target === 'evaluation') loadEvaluationData();
+  if (target === 'history') loadHistoryData();
+}
+
+function openDatasetCategory(category) {
+  currentDatasetCategory = category;
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.category === category);
+  });
+  navigateTo('dataset');
+}
+
+function initNavigation() {
+  const navItems = document.querySelectorAll('.nav-item');
+  const navLinks = document.getElementById('nav-links');
   const toggleBtn = document.getElementById('mobile-toggle');
 
-  if (toggleBtn) {
+  if (toggleBtn && navLinks) {
     toggleBtn.addEventListener('click', () => {
-      sidebar.classList.toggle('open');
+      navLinks.classList.toggle('open');
     });
   }
 
   navItems.forEach(item => {
     item.addEventListener('click', () => {
       const target = item.dataset.target;
-      if (!target) return;
-
-      navItems.forEach(n => n.classList.remove('active'));
-      item.classList.add('active');
-
-      sections.forEach(s => s.classList.remove('active'));
-      const activeSection = document.getElementById(`section-${target}`);
-      if (activeSection) activeSection.classList.add('active');
-
-      pageTitle.textContent = item.querySelector('span').textContent;
-      currentSection = target;
-
-      // Close mobile menu
-      if (sidebar.classList.contains('open')) {
-        sidebar.classList.remove('open');
-      }
-
-      // Page specific data loaders
-      if (target === 'dashboard') loadDashboardData();
-      if (target === 'dataset') loadDatasetCategory(currentDatasetCategory);
-      if (target === 'evaluation') loadEvaluationData();
-      if (target === 'history') loadHistoryData();
+      if (target) navigateTo(target);
     });
   });
 }
@@ -110,8 +119,8 @@ async function loadDashboardData() {
       const topbarBadge = document.getElementById('topbar-model-badge');
 
       if (data.model.is_trained) {
-        const text = `Model Aktif (K=${data.model.best_k}, Acc: ${(data.model.accuracy * 100).toFixed(1)}%)`;
-        modelBadge.textContent = 'Siap Digunakan';
+        const text = `Model Aktif · K=${data.model.best_k} (${(data.model.accuracy * 100).toFixed(1)}%)`;
+        modelBadge.textContent = 'Siap';
         modelBadge.className = 'badge-status ready';
         topbarBadge.innerHTML = `<span class="status-dot"></span> ${text}`;
         topbarBadge.className = 'badge-status ready';
@@ -218,11 +227,9 @@ function initClassification() {
 }
 
 function renderClassificationResults(res) {
-  // Update Preprocessing Images
   document.getElementById('preview-mask').src = 'data:image/png;base64,' + res.mask_base64;
   document.getElementById('preview-segmented').src = 'data:image/png;base64,' + res.segmented_base64;
 
-  // Fallback Warning
   const fallbackAlert = document.getElementById('fallback-alert');
   if (res.fallback_used && res.warning) {
     fallbackAlert.textContent = 'Peringatan: ' + res.warning;
@@ -231,7 +238,6 @@ function renderClassificationResults(res) {
     fallbackAlert.style.display = 'none';
   }
 
-  // Prediction Badge & Description
   const badge = document.getElementById('result-badge');
   badge.textContent = res.prediction_display;
   badge.className = 'prediction-badge';
@@ -247,7 +253,6 @@ function renderClassificationResults(res) {
   document.getElementById('result-desc').textContent = res.description;
   document.getElementById('result-confidence').textContent = `Tingkat Keyakinan (Confidence): ${(res.confidence * 100).toFixed(1)}%`;
 
-  // Probabilities
   const probs = res.probabilities || {};
   const pMentah = (probs.mentah || 0) * 100;
   const pSetengah = (probs.setengah_matang || 0) * 100;
@@ -262,7 +267,6 @@ function renderClassificationResults(res) {
   document.getElementById('prob-val-matang').textContent = `${pMatang.toFixed(1)}%`;
   document.getElementById('prob-bar-matang').style.width = `${pMatang}%`;
 
-  // 6 RGB-HSV Features
   const feat = res.features_dict;
   document.getElementById('feat-r').textContent = feat.mean_r;
   document.getElementById('feat-g').textContent = feat.mean_g;
@@ -286,14 +290,16 @@ function initDatasetManager() {
     });
   });
 
-  // Upload New Dataset Image
   const btnUploadModal = document.getElementById('btn-open-upload-modal');
   const uploadModal = document.getElementById('dataset-upload-modal');
   const closeModal = document.getElementById('close-upload-modal');
   const formUploadDataset = document.getElementById('form-upload-dataset');
 
   if (btnUploadModal) {
-    btnUploadModal.addEventListener('click', () => uploadModal.classList.add('active'));
+    btnUploadModal.addEventListener('click', () => {
+      document.getElementById('dataset-target-category').value = currentDatasetCategory;
+      uploadModal.classList.add('active');
+    });
   }
   if (closeModal) {
     closeModal.addEventListener('click', () => uploadModal.classList.remove('active'));
@@ -337,7 +343,6 @@ function initDatasetManager() {
     });
   }
 
-  // Retrain Model
   const btnRetrain = document.getElementById('btn-retrain-model');
   const retrainModal = document.getElementById('retrain-modal');
   const closeRetrainModal = document.getElementById('close-retrain-modal');
@@ -379,7 +384,7 @@ function initDatasetManager() {
 
 async function loadDatasetCategory(category) {
   const gallery = document.getElementById('dataset-gallery');
-  gallery.innerHTML = '<p style="color: var(--text-muted); padding: 20px;">Memuat data gambar...</p>';
+  gallery.innerHTML = '<p style="color: var(--ink-muted); padding: 20px;">Memuat data gambar...</p>';
 
   try {
     const res = await fetch(`/api/dataset/list?category=${category}`);
@@ -390,7 +395,7 @@ async function loadDatasetCategory(category) {
       document.getElementById('dataset-category-count').textContent = `Total: ${items.length} gambar`;
 
       if (items.length === 0) {
-        gallery.innerHTML = '<p style="color: var(--text-muted); padding: 20px;">Belum ada gambar dalam kategori ini.</p>';
+        gallery.innerHTML = '<p style="color: var(--ink-muted); padding: 20px;">Belum ada gambar dalam kategori ini.</p>';
         return;
       }
 
@@ -447,7 +452,6 @@ async function loadEvaluationData() {
       document.getElementById('eval-rec').textContent = `${(best.recall_weighted * 100).toFixed(1)}%`;
       document.getElementById('eval-f1').textContent = `${(best.f1_weighted * 100).toFixed(1)}%`;
 
-      // Set Charts
       if (data.confusion_matrix_img) {
         document.getElementById('img-confusion-matrix').src = 'data:image/png;base64,' + data.confusion_matrix_img;
       }
@@ -455,7 +459,6 @@ async function loadEvaluationData() {
         document.getElementById('img-k-comparison').src = 'data:image/png;base64,' + data.k_comparison_img;
       }
 
-      // Classification Report Table
       const reportTbody = document.getElementById('tbody-classification-report');
       const rep = best.classification_report;
       const rows = [];
@@ -464,7 +467,7 @@ async function loadEvaluationData() {
         if (typeof val === 'object' && val.precision !== undefined) {
           rows.push(`
             <tr>
-              <td style="font-weight: 600;">${key}</td>
+              <td style="font-weight: 700;">${key}</td>
               <td>${(val.precision * 100).toFixed(1)}%</td>
               <td>${(val.recall * 100).toFixed(1)}%</td>
               <td>${(val['f1-score'] * 100).toFixed(1)}%</td>
@@ -504,7 +507,7 @@ function initHistory() {
 
 async function loadHistoryData() {
   const tbody = document.getElementById('tbody-history');
-  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 20px; color: var(--text-muted);">Memuat riwayat...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px; color: var(--ink-muted);">Memuat riwayat...</td></tr>';
 
   try {
     const res = await fetch('/api/history');
@@ -513,32 +516,32 @@ async function loadHistoryData() {
     if (data.status === 'success') {
       const list = data.history;
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 24px; color: var(--text-muted);">Belum ada riwayat klasifikasi tersimpan.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--ink-muted);">Belum ada riwayat klasifikasi tersimpan.</td></tr>';
         return;
       }
 
       tbody.innerHTML = list.map(item => `
         <tr>
           <td>
-            ${item.thumbnail_base64 
-              ? `<img src="data:image/jpeg;base64,${item.thumbnail_base64}" class="table-thumb" alt="${item.filename}">` 
-              : `<div class="table-thumb" style="background:#E2E8F0;display:flex;align-items:center;justify-content:center;font-size:10px;">IMG</div>`}
+            ${item.thumbnail_base64
+              ? `<img src="data:image/jpeg;base64,${item.thumbnail_base64}" class="table-thumb" alt="${item.filename}">`
+              : `<div class="table-thumb" style="background:var(--surface-soft);display:flex;align-items:center;justify-content:center;font-size:10px;">IMG</div>`}
           </td>
           <td>
-            <div style="font-weight:600;color:var(--secondary);">${item.filename}</div>
-            <div style="font-size:0.75rem;color:var(--text-muted);">${item.timestamp}</div>
+            <div style="font-weight:700;color:var(--ink);">${item.filename}</div>
+            <div style="font-size:0.75rem;color:var(--ink-muted);">${item.timestamp}</div>
           </td>
           <td>
             <span class="prediction-badge ${
               item.prediction === 'mentah' ? 'badge-mentah' :
               item.prediction === 'setengah_matang' ? 'badge-setengah' : 'badge-matang'
-            }" style="font-size:0.8rem;padding:4px 10px;">
+            }" style="font-size:0.78rem;padding:4px 12px;margin:0;">
               ${item.prediction.replace('_', ' ').toUpperCase()}
             </span>
           </td>
           <td><strong>${(item.confidence * 100).toFixed(1)}%</strong></td>
           <td>
-            <div style="font-size:0.75rem;font-family:monospace;">
+            <div style="font-size:0.75rem;font-family:monospace;color:var(--ink-muted);">
               R:${item.mean_r.toFixed(3)} | G:${item.mean_g.toFixed(3)} | B:${item.mean_b.toFixed(3)}<br>
               H:${item.mean_h.toFixed(3)} | S:${item.mean_s.toFixed(3)} | V:${item.mean_v.toFixed(3)}
             </div>
@@ -552,7 +555,7 @@ async function loadHistoryData() {
       `).join('');
     }
   } catch (err) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 20px; color: var(--danger);">Gagal memuat riwayat.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px; color: var(--danger);">Gagal memuat riwayat.</td></tr>';
   }
 }
 

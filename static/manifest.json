@@ -4,8 +4,8 @@
   "description": "Sistem Klasifikasi Kematangan Apel Fuji berbasis Ekstraksi Fitur RGB-HSV dan Algoritma KNN",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F5F7FB",
-  "theme_color": "#2563EB",
+  "background_color": "#E6EFE7",
+  "theme_color": "#3A6B35",
   "orientation": "any",
   "icons": [
     {

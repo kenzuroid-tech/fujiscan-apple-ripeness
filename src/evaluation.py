@@ -51,7 +51,7 @@ def generate_confusion_matrix_chart(cm_data, target_names):
         cm_array,
         annot=True,
         fmt="d",
-        cmap="Blues",
+        cmap="Greens",
         xticklabels=target_names,
         yticklabels=target_names,
         cbar=True,
@@ -59,9 +59,9 @@ def generate_confusion_matrix_chart(cm_data, target_names):
         annot_kws={"size": 14, "weight": "bold"}
     )
 
-    ax.set_title("Confusion Matrix (Hold-out Test Set)", fontsize=14, pad=12, fontweight="bold", color="#0F172A")
-    ax.set_xlabel("Prediksi Kelas", fontsize=11, labelpad=8, fontweight="bold", color="#334155")
-    ax.set_ylabel("Kelas Sebenarnya (True)", fontsize=11, labelpad=8, fontweight="bold", color="#334155")
+    ax.set_title("Confusion Matrix (Hold-out Test Set)", fontsize=14, pad=12, fontweight="bold", color="#1E2920")
+    ax.set_xlabel("Prediksi Kelas", fontsize=11, labelpad=8, fontweight="bold", color="#5C6B5E")
+    ax.set_ylabel("Kelas Sebenarnya (True)", fontsize=11, labelpad=8, fontweight="bold", color="#5C6B5E")
     fig.tight_layout()
 
     return fig_to_base64(fig)
@@ -84,12 +84,12 @@ def generate_k_comparison_chart(k_experiments):
     x_indices = np.arange(len(k_vals))
     width = 0.35
 
-    bar1 = ax.bar(x_indices - width/2, accuracies, width, label="Akurasi (%)", color="#2563EB", alpha=0.9)
-    bar2 = ax.bar(x_indices + width/2, f1_scores, width, label="F1-Score (%)", color="#16A34A", alpha=0.9)
+    bar1 = ax.bar(x_indices - width/2, accuracies, width, label="Akurasi (%)", color="#3A6B35", alpha=0.92)
+    bar2 = ax.bar(x_indices + width/2, f1_scores, width, label="F1-Score (%)", color="#84B07A", alpha=0.92)
 
-    ax.set_title("Perbandingan Performa Nilai K (K-Nearest Neighbor)", fontsize=13, pad=12, fontweight="bold", color="#0F172A")
-    ax.set_xlabel("Nilai K", fontsize=11, labelpad=8, fontweight="bold", color="#334155")
-    ax.set_ylabel("Skor Persentase (%)", fontsize=11, labelpad=8, fontweight="bold", color="#334155")
+    ax.set_title("Perbandingan Performa Nilai K (K-Nearest Neighbor)", fontsize=13, pad=12, fontweight="bold", color="#1E2920")
+    ax.set_xlabel("Nilai K", fontsize=11, labelpad=8, fontweight="bold", color="#5C6B5E")
+    ax.set_ylabel("Skor Persentase (%)", fontsize=11, labelpad=8, fontweight="bold", color="#5C6B5E")
     ax.set_xticks(x_indices)
     ax.set_xticklabels(k_vals, fontweight="bold")
     ax.set_ylim(0, 110)
