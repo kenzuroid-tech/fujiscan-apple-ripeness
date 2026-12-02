@@ -15,7 +15,7 @@
   <link rel="icon" type="image/png" href="/static/icons/favicon.png">
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=3">
+  <link rel="stylesheet" href="/static/css/style.css?v=4">
 </head>
 <body>
 
@@ -259,16 +259,72 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h4 class="card-title">Unggah Citra Apel</h4>
-              <p class="card-subtitle">Format didukung: JPG, JPEG, PNG (Maks 16MB)</p>
+              <h4 class="card-title">Input Citra Apel</h4>
+              <p class="card-subtitle">Unggah file gambar atau foto langsung dengan kamera</p>
             </div>
           </div>
 
+          <!-- Input Mode Switcher -->
+          <div class="input-mode-tabs">
+            <button type="button" id="tab-mode-upload" class="mode-tab-btn active">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              <span>Unggah Gambar</span>
+            </button>
+            <button type="button" id="tab-mode-camera" class="mode-tab-btn">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              <span>Foto Kamera</span>
+            </button>
+          </div>
+
+          <!-- Mode 1: Drag & Drop File Upload -->
           <div id="drop-zone" class="upload-zone">
             <svg class="upload-zone-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
             <h4>Tarik & Lepas gambar apel di sini</h4>
-            <p>atau klik area ini untuk memilih file dari perangkat Anda</p>
+            <p>atau klik area ini untuk memilih file (JPG, JPEG, PNG)</p>
             <input type="file" id="file-input" accept="image/jpeg,image/png,image/jpg" style="display: none;">
+          </div>
+
+          <!-- Mode 2: Live Camera Capture -->
+          <div id="camera-panel" class="camera-panel">
+            <div class="camera-viewfinder">
+              <video id="camera-video" autoplay playsinline muted style="display: none;"></video>
+              <div id="camera-guide" class="camera-guide-overlay" style="display: none;">
+                <div class="camera-guide-circle"></div>
+                <div class="camera-guide-hint">Posisikan buah apel di tengah lingkaran</div>
+              </div>
+              <div id="camera-placeholder" class="camera-placeholder">
+                <svg width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <p id="camera-status-text" style="font-size: 0.84rem; line-height: 1.45; max-width: 280px;">
+                  Klik tombol <strong>Izinkan &amp; Buka Kamera</strong> untuk memotret apel secara langsung.
+                </p>
+                <button type="button" id="btn-start-camera" class="btn btn-primary btn-sm">
+                  Izinkan &amp; Buka Kamera
+                </button>
+              </div>
+            </div>
+
+            <canvas id="camera-canvas" style="display: none;"></canvas>
+
+            <div class="camera-controls">
+              <button type="button" id="btn-capture-photo" class="btn btn-primary" style="flex: 1;" disabled>
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                <span>Ambil Foto &amp; Klasifikasikan</span>
+              </button>
+              <button type="button" id="btn-switch-camera" class="btn btn-outline" title="Ganti Kamera Depan/Belakang" style="display: none;">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              </button>
+              <button type="button" id="btn-stop-camera" class="btn btn-outline" style="display: none;">
+                Matikan
+              </button>
+            </div>
+
+            <!-- Fallback native camera input for restricted mobile browsers -->
+            <div style="text-align: center;">
+              <label for="native-camera-input" style="font-size: 0.76rem; color: var(--forest); font-weight: 600; cursor: pointer; text-decoration: underline;">
+                Atau buka aplikasi kamera bawaan perangkat
+              </label>
+              <input type="file" id="native-camera-input" accept="image/*" capture="environment" style="display: none;">
+            </div>
           </div>
 
           <div id="preview-row" class="preview-container" style="display: none;">
@@ -636,6 +692,6 @@
   }
   </style>
 
-  <script src="/static/js/app.js?v=3"></script>
+  <script src="/static/js/app.js?v=4"></script>
 </body>
 </html>

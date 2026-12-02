@@ -5,6 +5,8 @@
 let currentSection = 'dashboard';
 let currentDatasetCategory = 'mentah';
 let deferredInstallPrompt = null;
+let cameraStream = null;
+let currentFacingMode = 'environment';
 
 document.addEventListener('DOMContentLoaded', () => {
   initPWA();
@@ -72,6 +74,10 @@ function navigateTo(target) {
   }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (target !== 'classify') {
+    stopCameraStream();
+  }
 
   if (target === 'dashboard') loadDashboardData();
   if (target === 'dataset') loadDatasetCategory(currentDatasetCategory);
@@ -145,12 +151,160 @@ async function loadDashboardData() {
   }
 }
 
+// ======================== CAMERA HELPERS ========================
+function stopCameraStream() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+  const video = document.getElementById('camera-video');
+  const guide = document.getElementById('camera-guide');
+  const placeholder = document.getElementById('camera-placeholder');
+  const btnCapture = document.getElementById('btn-capture-photo');
+  const btnSwitch = document.getElementById('btn-switch-camera');
+  const btnStop = document.getElementById('btn-stop-camera');
+
+  if (video) {
+    video.srcObject = null;
+    video.style.display = 'none';
+  }
+  if (guide) guide.style.display = 'none';
+  if (placeholder) placeholder.style.display = 'flex';
+  if (btnCapture) btnCapture.disabled = true;
+  if (btnSwitch) btnSwitch.style.display = 'none';
+  if (btnStop) btnStop.style.display = 'none';
+}
+
+async function startCameraStream() {
+  const statusText = document.getElementById('camera-status-text');
+  const video = document.getElementById('camera-video');
+  const guide = document.getElementById('camera-guide');
+  const placeholder = document.getElementById('camera-placeholder');
+  const btnCapture = document.getElementById('btn-capture-photo');
+  const btnSwitch = document.getElementById('btn-switch-camera');
+  const btnStop = document.getElementById('btn-stop-camera');
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (statusText) {
+      statusText.innerHTML = 'Browser tidak mendukung kamera langsung. Silakan gunakan tautan <strong>kamera bawaan perangkat</strong> di bawah.';
+    }
+    showToast('Kamera langsung membutuhkan HTTPS atau browser modern', 'warning');
+    return;
+  }
+
+  stopCameraStream();
+  if (statusText) statusText.textContent = 'Meminta izin akses kamera...';
+
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: currentFacingMode },
+        width: { ideal: 1280 },
+        height: { ideal: 960 }
+      },
+      audio: false
+    });
+
+    video.srcObject = cameraStream;
+    video.style.display = 'block';
+    placeholder.style.display = 'none';
+    guide.style.display = 'flex';
+    btnCapture.disabled = false;
+    btnSwitch.style.display = 'inline-flex';
+    btnStop.style.display = 'inline-flex';
+  } catch (err) {
+    console.error('Camera error:', err);
+    let msg = 'Tidak dapat mengakses kamera.';
+    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+      msg = 'Izin kamera ditolak. Harap izinkan akses kamera di ikon gembok/pengaturan browser Anda.';
+    } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+      msg = 'Tidak ada kamera yang terdeteksi pada perangkat ini.';
+    } else if (err.name === 'NotReadableError') {
+      msg = 'Kamera sedang digunakan oleh aplikasi lain.';
+    }
+    if (statusText) statusText.textContent = msg;
+    showToast(msg, 'danger');
+  }
+}
+
 // ======================== CLASSIFICATION ========================
 function initClassification() {
   const dropZone = document.getElementById('drop-zone');
   const fileInput = document.getElementById('file-input');
+  const nativeCameraInput = document.getElementById('native-camera-input');
   const btnClassify = document.getElementById('btn-classify');
+
+  const tabUpload = document.getElementById('tab-mode-upload');
+  const tabCamera = document.getElementById('tab-mode-camera');
+  const cameraPanel = document.getElementById('camera-panel');
+  const btnStartCamera = document.getElementById('btn-start-camera');
+  const btnCapturePhoto = document.getElementById('btn-capture-photo');
+  const btnSwitchCamera = document.getElementById('btn-switch-camera');
+  const btnStopCamera = document.getElementById('btn-stop-camera');
+
   let selectedFile = null;
+
+  // Mode Tabs
+  if (tabUpload && tabCamera) {
+    tabUpload.addEventListener('click', () => {
+      tabUpload.classList.add('active');
+      tabCamera.classList.remove('active');
+      dropZone.style.display = 'block';
+      cameraPanel.classList.remove('active');
+      stopCameraStream();
+    });
+
+    tabCamera.addEventListener('click', () => {
+      tabCamera.classList.add('active');
+      tabUpload.classList.remove('active');
+      dropZone.style.display = 'none';
+      cameraPanel.classList.add('active');
+      startCameraStream();
+    });
+  }
+
+  if (btnStartCamera) {
+    btnStartCamera.addEventListener('click', () => startCameraStream());
+  }
+
+  if (btnStopCamera) {
+    btnStopCamera.addEventListener('click', () => stopCameraStream());
+  }
+
+  if (btnSwitchCamera) {
+    btnSwitchCamera.addEventListener('click', () => {
+      currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+      startCameraStream();
+    });
+  }
+
+  if (btnCapturePhoto) {
+    btnCapturePhoto.addEventListener('click', () => {
+      const video = document.getElementById('camera-video');
+      const canvas = document.getElementById('camera-canvas');
+      if (!video || !video.videoWidth) {
+        showToast('Kamera belum siap, tunggu sebentar.', 'warning');
+        return;
+      }
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          showToast('Gagal mengambil gambar dari kamera.', 'danger');
+          return;
+        }
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const file = new File([blob], `kamera_apel_${timestamp}.jpg`, { type: 'image/jpeg' });
+
+        stopCameraStream();
+        handleImageSelection(file, true);
+      }, 'image/jpeg', 0.92);
+    });
+  }
 
   dropZone.addEventListener('click', () => fileInput.click());
 
@@ -159,6 +313,14 @@ function initClassification() {
       handleImageSelection(e.target.files[0]);
     }
   });
+
+  if (nativeCameraInput) {
+    nativeCameraInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleImageSelection(e.target.files[0], true);
+      }
+    });
+  }
 
   dropZone.addEventListener('dragover', (e) => {
     e.preventDefault();
@@ -177,7 +339,7 @@ function initClassification() {
     }
   });
 
-  function handleImageSelection(file) {
+  function handleImageSelection(file, autoClassify = false) {
     if (!file.type.match('image.*')) {
       showToast('Harap pilih file gambar (JPG, JPEG, PNG)', 'danger');
       return;
@@ -192,11 +354,15 @@ function initClassification() {
       btnClassify.disabled = false;
       document.getElementById('results-card').style.display = 'none';
       document.getElementById('fallback-alert').style.display = 'none';
+
+      if (autoClassify) {
+        runClassification();
+      }
     };
     reader.readAsDataURL(file);
   }
 
-  btnClassify.addEventListener('click', async () => {
+  async function runClassification() {
     if (!selectedFile) return;
 
     const spinner = document.getElementById('classify-spinner');
@@ -226,7 +392,9 @@ function initClassification() {
       spinner.style.display = 'none';
       btnClassify.disabled = false;
     }
-  });
+  }
+
+  btnClassify.addEventListener('click', runClassification);
 }
 
 function renderClassificationResults(res) {
