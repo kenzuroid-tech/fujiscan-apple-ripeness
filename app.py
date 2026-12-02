@@ -13,7 +13,7 @@ import sys
 import glob
 import base64
 import cv2
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import Flask, render_template, request, jsonify, send_from_directory, make_response
 from werkzeug.utils import secure_filename
 
 # Ensure project root is in sys.path
@@ -53,7 +53,9 @@ def np_image_to_base64(img_rgb, format="PNG"):
 # ======================== WEB ROUTE ========================
 @app.route("/")
 def index():
-    return render_template("index.html")
+    resp = make_response(render_template("index.html"))
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp
 
 
 # ======================== DASHBOARD API ========================

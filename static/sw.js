@@ -1,8 +1,8 @@
-const CACHE_NAME = 'fujiscan-cache-v2';
+const CACHE_NAME = 'fujiscan-cache-v3';
 const ASSETS_TO_CACHE = [
   '/',
-  '/static/css/style.css',
-  '/static/js/app.js',
+  '/static/css/style.css?v=3',
+  '/static/js/app.js?v=3',
   '/static/manifest.json',
   '/static/images/hero-apples.jpg',
   '/static/icons/icon-192.png',
@@ -32,30 +32,30 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Network-first strategy so HTML/CSS/JS updates apply immediately when online
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || event.request.url.includes('/api/')) {
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request).then((networkResponse) => {
-        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
-          return networkResponse;
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
         }
-        const responseToCache = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
         return networkResponse;
-      }).catch(() => {
-        if (event.request.mode === 'navigate') {
-          return caches.match('/');
-        }
-      });
-    })
+      })
+      .catch(() => {
+        return caches.match(event.request).then((cachedResponse) => {
+          if (cachedResponse) return cachedResponse;
+          if (event.request.mode === 'navigate') {
+            return caches.match('/');
+          }
+        });
+      })
   );
 });
