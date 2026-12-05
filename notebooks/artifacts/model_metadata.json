@@ -1,0 +1,335 @@
+{
+    "status": "trained",
+    "random_state": 42,
+    "test_size": 0.2,
+    "total_samples": 206,
+    "train_samples": 164,
+    "test_samples": 42,
+    "classes": [
+        "mentah",
+        "setengah_matang",
+        "matang"
+    ],
+    "class_counts": {
+        "mentah": 64,
+        "setengah_matang": 67,
+        "matang": 75
+    },
+    "best_k": 7,
+    "baseline_k": 7,
+    "k_experiments": {
+        "3": {
+            "k": 3,
+            "accuracy": 0.9762,
+            "precision_weighted": 0.9779,
+            "recall_weighted": 0.9762,
+            "f1_weighted": 0.9762,
+            "precision_macro": 0.9762,
+            "recall_macro": 0.9762,
+            "f1_macro": 0.9753,
+            "confusion_matrix": [
+                [
+                    13,
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    13,
+                    0
+                ],
+                [
+                    0,
+                    0,
+                    15
+                ]
+            ],
+            "classification_report": {
+                "Mentah": {
+                    "precision": 0.9285714285714286,
+                    "recall": 1.0,
+                    "f1-score": 0.9629629629629629,
+                    "support": 13.0
+                },
+                "Setengah Matang": {
+                    "precision": 1.0,
+                    "recall": 0.9285714285714286,
+                    "f1-score": 0.9629629629629629,
+                    "support": 14.0
+                },
+                "Matang": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 15.0
+                },
+                "accuracy": 0.9761904761904762,
+                "macro avg": {
+                    "precision": 0.9761904761904763,
+                    "recall": 0.9761904761904763,
+                    "f1-score": 0.9753086419753085,
+                    "support": 42.0
+                },
+                "weighted avg": {
+                    "precision": 0.977891156462585,
+                    "recall": 0.9761904761904762,
+                    "f1-score": 0.9761904761904762,
+                    "support": 42.0
+                }
+            }
+        },
+        "5": {
+            "k": 5,
+            "accuracy": 0.9762,
+            "precision_weighted": 0.9779,
+            "recall_weighted": 0.9762,
+            "f1_weighted": 0.9762,
+            "precision_macro": 0.9762,
+            "recall_macro": 0.9762,
+            "f1_macro": 0.9753,
+            "confusion_matrix": [
+                [
+                    13,
+                    0,
+                    0
+                ],
+                [
+                    1,
+                    13,
+                    0
+                ],
+                [
+                    0,
+                    0,
+                    15
+                ]
+            ],
+            "classification_report": {
+                "Mentah": {
+                    "precision": 0.9285714285714286,
+                    "recall": 1.0,
+                    "f1-score": 0.9629629629629629,
+                    "support": 13.0
+                },
+                "Setengah Matang": {
+                    "precision": 1.0,
+                    "recall": 0.9285714285714286,
+                    "f1-score": 0.9629629629629629,
+                    "support": 14.0
+                },
+                "Matang": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 15.0
+                },
+                "accuracy": 0.9761904761904762,
+                "macro avg": {
+                    "precision": 0.9761904761904763,
+                    "recall": 0.9761904761904763,
+                    "f1-score": 0.9753086419753085,
+                    "support": 42.0
+                },
+                "weighted avg": {
+                    "precision": 0.977891156462585,
+                    "recall": 0.9761904761904762,
+                    "f1-score": 0.9761904761904762,
+                    "support": 42.0
+                }
+            }
+        },
+        "7": {
+            "k": 7,
+            "accuracy": 1.0,
+            "precision_weighted": 1.0,
+            "recall_weighted": 1.0,
+            "f1_weighted": 1.0,
+            "precision_macro": 1.0,
+            "recall_macro": 1.0,
+            "f1_macro": 1.0,
+            "confusion_matrix": [
+                [
+                    13,
+                    0,
+                    0
+                ],
+                [
+                    0,
+                    14,
+                    0
+                ],
+                [
+                    0,
+                    0,
+                    15
+                ]
+            ],
+            "classification_report": {
+                "Mentah": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 13.0
+                },
+                "Setengah Matang": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 14.0
+                },
+                "Matang": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 15.0
+                },
+                "accuracy": 1.0,
+                "macro avg": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 42.0
+                },
+                "weighted avg": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 42.0
+                }
+            }
+        },
+        "9": {
+            "k": 9,
+            "accuracy": 1.0,
+            "precision_weighted": 1.0,
+            "recall_weighted": 1.0,
+            "f1_weighted": 1.0,
+            "precision_macro": 1.0,
+            "recall_macro": 1.0,
+            "f1_macro": 1.0,
+            "confusion_matrix": [
+                [
+                    13,
+                    0,
+                    0
+                ],
+                [
+                    0,
+                    14,
+                    0
+                ],
+                [
+                    0,
+                    0,
+                    15
+                ]
+            ],
+            "classification_report": {
+                "Mentah": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 13.0
+                },
+                "Setengah Matang": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 14.0
+                },
+                "Matang": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 15.0
+                },
+                "accuracy": 1.0,
+                "macro avg": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 42.0
+                },
+                "weighted avg": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 42.0
+                }
+            }
+        }
+    },
+    "best_evaluation": {
+        "k": 7,
+        "accuracy": 1.0,
+        "precision_weighted": 1.0,
+        "recall_weighted": 1.0,
+        "f1_weighted": 1.0,
+        "precision_macro": 1.0,
+        "recall_macro": 1.0,
+        "f1_macro": 1.0,
+        "confusion_matrix": [
+            [
+                13,
+                0,
+                0
+            ],
+            [
+                0,
+                14,
+                0
+            ],
+            [
+                0,
+                0,
+                15
+            ]
+        ],
+        "classification_report": {
+            "Mentah": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1-score": 1.0,
+                "support": 13.0
+            },
+            "Setengah Matang": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1-score": 1.0,
+                "support": 14.0
+            },
+            "Matang": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1-score": 1.0,
+                "support": 15.0
+            },
+            "accuracy": 1.0,
+            "macro avg": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1-score": 1.0,
+                "support": 42.0
+            },
+            "weighted avg": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1-score": 1.0,
+                "support": 42.0
+            }
+        }
+    },
+    "target_names": [
+        "Mentah",
+        "Setengah Matang",
+        "Matang"
+    ],
+    "features": [
+        "mean_r",
+        "mean_g",
+        "mean_b",
+        "mean_h",
+        "mean_s",
+        "mean_v"
+    ]
+}
