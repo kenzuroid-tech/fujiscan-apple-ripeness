@@ -60,4 +60,4 @@ if __name__ == "__main__":
 
     # Run Server
     print("[*] Menjalankan server aplikasi di http://127.0.0.1:5000 ... (Tekan Ctrl+C untuk berhenti)")
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    app.run(host="0.0.0.0", port=5000, debug=False)

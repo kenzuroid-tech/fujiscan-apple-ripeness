@@ -1,6 +1,7 @@
+
 """
 Preprocessing Module for Fuji Apple Ripeness Classification.
-Handles image loading, resizing, background segmentation, and fallback mechanisms.
+Handles image loading, resizing, and apple segmentation using GrabCut.
 """
 
 import os
@@ -10,125 +11,321 @@ import numpy as np
 
 def load_image(image_path_or_bytes):
     """
-    Safely load an image from file path (handling Windows UTF-8/special paths) or byte buffer.
+    Load image from file path, byte buffer, or numpy array.
     Returns image in BGR format.
     """
-    if isinstance(image_path_or_bytes, (bytes, bytearray)):
-        nparr = np.frombuffer(image_path_or_bytes, np.uint8)
-        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-        return img
+
+    if isinstance(image_path_or_bytes, np.ndarray):
+        image = image_path_or_bytes.copy()
+
+    elif isinstance(image_path_or_bytes, (bytes, bytearray)):
+        image_array = np.frombuffer(image_path_or_bytes, dtype=np.uint8)
+        image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
+
     elif isinstance(image_path_or_bytes, str):
         if not os.path.exists(image_path_or_bytes):
-            raise FileNotFoundError(f"File not found: {image_path_or_bytes}")
-        # Using np.fromfile + imdecode to avoid Windows path encoding issues
-        with open(image_path_or_bytes, "rb") as f:
-            bytes_data = bytearray(f.read())
-        nparr = np.asarray(bytes_data, dtype=np.uint8)
-        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-        return img
-    elif isinstance(image_path_or_bytes, np.ndarray):
-        return image_path_or_bytes
+            raise FileNotFoundError(
+                f"File gambar tidak ditemukan: {image_path_or_bytes}"
+            )
+
+        image_array = np.fromfile(
+            image_path_or_bytes,
+            dtype=np.uint8
+        )
+
+        image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
+
     else:
-        raise ValueError("Unsupported image input type.")
+        raise ValueError("Format input gambar tidak didukung.")
+
+    if image is None:
+        raise ValueError("Gambar gagal dibaca.")
+
+    if len(image.shape) == 2:
+        image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+
+    elif image.shape[2] == 4:
+        image = cv2.cvtColor(image, cv2.COLOR_BGRA2BGR)
+
+    return image
 
 
 def resize_image(image, target_size=(300, 300)):
     """
-    Resize image to target dimensions while maintaining smooth interpolation.
+    Resize image to target size.
     """
+
     if image is None:
-        raise ValueError("Image is None in resize_image.")
-    return cv2.resize(image, target_size, interpolation=cv2.INTER_AREA)
+        raise ValueError("Gambar tidak boleh kosong.")
+
+    return cv2.resize(
+        image,
+        target_size,
+        interpolation=cv2.INTER_AREA
+    )
+
+
+def _create_initial_mask(height, width):
+    """
+    Create initial GrabCut mask.
+
+    Background:
+        GC_BGD
+
+    Probable foreground:
+        GC_PR_FGD
+
+    Definite foreground:
+        GC_FGD
+    """
+
+    mask = np.full(
+        (height, width),
+        cv2.GC_PR_FGD,
+        dtype=np.uint8
+    )
+
+    # Border dianggap sebagai background.
+    border = max(3, int(min(height, width) * 0.035))
+
+    mask[:border, :] = cv2.GC_BGD
+    mask[-border:, :] = cv2.GC_BGD
+    mask[:, :border] = cv2.GC_BGD
+    mask[:, -border:] = cv2.GC_BGD
+
+    # Bagian tengah apel dijadikan definite foreground.
+    center_x = width // 2
+    center_y = int(height * 0.52)
+
+    axes_x = int(width * 0.31)
+    axes_y = int(height * 0.40)
+
+    cv2.ellipse(
+        mask,
+        (center_x, center_y),
+        (axes_x, axes_y),
+        0,
+        0,
+        360,
+        cv2.GC_FGD,
+        -1
+    )
+
+    return mask
+
+
+def _clean_mask(mask):
+    """
+    Clean segmentation mask using contour and morphology.
+    """
+
+    # Ambil kontur eksternal.
+    contours, _ = cv2.findContours(
+        mask,
+        cv2.RETR_EXTERNAL,
+        cv2.CHAIN_APPROX_SIMPLE
+    )
+
+    if not contours:
+        return None
+
+    # Pilih kontur terbesar.
+    largest_contour = max(
+        contours,
+        key=cv2.contourArea
+    )
+
+    height, width = mask.shape
+    image_area = height * width
+
+    contour_area = cv2.contourArea(largest_contour)
+    area_ratio = contour_area / image_area
+
+    # Tolak hasil segmentasi yang tidak masuk akal.
+    if area_ratio < 0.05 or area_ratio > 0.90:
+        return None
+
+    # Buat mask baru berdasarkan kontur terbesar.
+    clean = np.zeros(
+        (height, width),
+        dtype=np.uint8
+    )
+
+    cv2.drawContours(
+        clean,
+        [largest_contour],
+        -1,
+        255,
+        thickness=cv2.FILLED
+    )
+
+    # Menghaluskan batas objek.
+    kernel_close = cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE,
+        (9, 9)
+    )
+
+    kernel_open = cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE,
+        (5, 5)
+    )
+
+    clean = cv2.morphologyEx(
+        clean,
+        cv2.MORPH_CLOSE,
+        kernel_close
+    )
+
+    clean = cv2.morphologyEx(
+        clean,
+        cv2.MORPH_OPEN,
+        kernel_open
+    )
+
+    return clean
+
+
+def _fallback_segmentation(height, width):
+    """
+    Fallback segmentation using a centered ellipse.
+    Used only when GrabCut fails.
+    """
+
+    mask = np.zeros(
+        (height, width),
+        dtype=np.uint8
+    )
+
+    center = (width // 2, height // 2)
+
+    axes = (
+        int(width * 0.40),
+        int(height * 0.45)
+    )
+
+    cv2.ellipse(
+        mask,
+        center,
+        axes,
+        0,
+        0,
+        360,
+        255,
+        -1
+    )
+
+    return mask
 
 
 def segment_apple(image_bgr, target_size=(300, 300)):
     """
-    Segment the apple from background using Otsu thresholding + color contrast + contour filtering.
-    Includes a graceful fallback mechanism if segmentation fails or contour is outside realistic fruit bounds.
+    Segment apple using GrabCut.
 
     Returns:
-        dict: {
-            "original_rgb": np.ndarray,
-            "resized_bgr": np.ndarray,
-            "resized_rgb": np.ndarray,
-            "mask": np.ndarray (binary 0 or 255),
-            "segmented_rgb": np.ndarray (foreground with black background),
-            "fallback_used": bool,
-            "warning": str or None,
-            "foreground_ratio": float
-        }
+        resized_bgr
+        resized_rgb
+        mask
+        segmented_rgb
+        fallback_used
+        warning
+        foreground_ratio
     """
-    if image_bgr is None:
-        raise ValueError("Invalid image input for segmentation.")
 
-    resized_bgr = resize_image(image_bgr, target_size)
-    resized_rgb = cv2.cvtColor(resized_bgr, cv2.COLOR_BGR2RGB)
-    h, w = resized_bgr.shape[:2]
-    total_pixels = h * w
+    if image_bgr is None:
+        raise ValueError("Input gambar tidak boleh kosong.")
+
+    # 1. Resize image.
+    resized_bgr = resize_image(
+        image_bgr,
+        target_size
+    )
+
+    resized_rgb = cv2.cvtColor(
+        resized_bgr,
+        cv2.COLOR_BGR2RGB
+    )
+
+    height, width = resized_bgr.shape[:2]
 
     fallback_used = False
     warning = None
 
-    # Step 1: Attempt multi-channel segmentation
-    # Apples (green or red) differ significantly from neutral/white/black background in saturation & color
-    blurred = cv2.GaussianBlur(resized_bgr, (7, 7), 0)
-    hsv = cv2.cvtColor(blurred, cv2.COLOR_BGR2HSV)
-    gray = cv2.cvtColor(blurred, cv2.COLOR_BGR2GRAY)
+    # 2. Siapkan mask awal GrabCut.
+    initial_mask = _create_initial_mask(
+        height,
+        width
+    )
 
-    # Strategy A: Saturation + Value thresholding
-    # Fruit usually has higher color saturation than background unless background is vivid
-    s_channel = hsv[:, :, 1]
-    v_channel = hsv[:, :, 2]
+    # Model background dan foreground.
+    background_model = np.zeros(
+        (1, 65),
+        dtype=np.float64
+    )
 
-    # Otsu on Saturation channel
-    _, thresh_s = cv2.threshold(s_channel, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    foreground_model = np.zeros(
+        (1, 65),
+        dtype=np.float64
+    )
 
-    # Strategy B: Otsu on Inverted Gray (for light backgrounds) & standard (for dark backgrounds)
-    _, thresh_gray_inv = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    try:
+        # 3. Jalankan GrabCut.
+        grabcut_mask = initial_mask.copy()
 
-    # Combined mask candidate
-    combined = cv2.bitwise_or(thresh_s, thresh_gray_inv)
+        cv2.grabCut(
+            resized_bgr,
+            grabcut_mask,
+            None,
+            background_model,
+            foreground_model,
+            7,
+            cv2.GC_INIT_WITH_MASK
+        )
 
-    # Morphological cleaning: Close small holes, remove noise
-    kernel_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
-    kernel_open = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
-    cleaned = cv2.morphologyEx(combined, cv2.MORPH_CLOSE, kernel_close)
-    cleaned = cv2.morphologyEx(cleaned, cv2.MORPH_OPEN, kernel_open)
+        # 4. Ambil foreground.
+        binary_mask = np.where(
+            (grabcut_mask == cv2.GC_FGD) |
+            (grabcut_mask == cv2.GC_PR_FGD),
+            255,
+            0
+        ).astype(np.uint8)
 
-    # Find contours
-    contours, _ = cv2.findContours(cleaned, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        # 5. Bersihkan hasil segmentasi.
+        clean_mask = _clean_mask(binary_mask)
 
-    mask = np.zeros((h, w), dtype=np.uint8)
+        if clean_mask is None:
+            raise ValueError(
+                "Hasil GrabCut tidak menghasilkan objek yang valid."
+            )
 
-    if contours:
-        # Find the largest contour by area
-        largest_contour = max(contours, key=cv2.contourArea)
-        area = cv2.contourArea(largest_contour)
-        foreground_ratio = area / total_pixels
+        mask = clean_mask
 
-        # An apple in standard frame should occupy between 5% and 95% of the frame
-        if 0.05 <= foreground_ratio <= 0.95:
-            cv2.drawContours(mask, [largest_contour], -1, 255, thickness=cv2.FILLED)
-            # Fill internal holes inside the apple
-            mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
-        else:
-            fallback_used = True
-            warning = f"Segmentasi otomatis mendeteksi area ({foreground_ratio*100:.1f}%) di luar batas wajar (5%-95%). Menggunakan fallback ROI tengah."
-    else:
+    except (cv2.error, ValueError) as error:
+        # 6. Gunakan fallback jika GrabCut gagal.
         fallback_used = True
-        warning = "Tidak ditemukan kontur objek buah yang jelas. Menggunakan fallback ROI tengah."
 
-    # Fallback Mechanism:
-    # If segmentation failed or was unrealistic, create a center elliptical mask (centered apple assumption)
-    if fallback_used:
-        mask = np.zeros((h, w), dtype=np.uint8)
-        center = (w // 2, h // 2)
-        axes = (int(w * 0.40), int(h * 0.40))
-        cv2.ellipse(mask, center, axes, 0, 0, 360, 255, -1)
-        foreground_ratio = np.count_nonzero(mask) / total_pixels
+        warning = (
+            "GrabCut gagal menghasilkan segmentasi valid. "
+            f"Menggunakan fallback ellipse. Detail: {error}"
+        )
 
-    # Segmented RGB image (mask applied)
-    segmented_rgb = cv2.bitwise_and(resized_rgb, resized_rgb, mask=mask)
+        mask = _fallback_segmentation(
+            height,
+            width
+        )
+
+    # 7. Hitung persentase area foreground.
+    foreground_pixels = np.count_nonzero(mask)
+
+    foreground_ratio = (
+        foreground_pixels / (height * width)
+    )
+
+    # 8. Terapkan mask pada gambar RGB.
+    segmented_rgb = cv2.bitwise_and(
+        resized_rgb,
+        resized_rgb,
+        mask=mask
+    )
 
     return {
         "resized_bgr": resized_bgr,
@@ -137,5 +334,5 @@ def segment_apple(image_bgr, target_size=(300, 300)):
         "segmented_rgb": segmented_rgb,
         "fallback_used": fallback_used,
         "warning": warning,
-        "foreground_ratio": float(np.count_nonzero(mask) / total_pixels)
+        "foreground_ratio": foreground_ratio
     }
