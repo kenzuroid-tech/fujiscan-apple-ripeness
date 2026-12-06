@@ -11,22 +11,113 @@ from src.preprocessing import load_image, segment_apple
 from src.feature_extraction import extract_color_features
 from src.model_training import CLASS_LABELS, CLASS_DISPLAY, DEFAULT_MODELS_DIR
 
-DESCRIPTIONS = {
-    "mentah": (
-        "Apel masih dalam kondisi mentah dengan warna dominan kehijauan. "
-        "Kandungan pati tinggi, keasaman tinggi, dan tekstur sangat padat/keras. "
-        "Sangat ideal untuk penyimpanan jangka panjang atau pengiriman jarak jauh sebelum proses pematangan alami."
-    ),
-    "setengah_matang": (
-        "Apel berada pada fase transisi (setengah matang) dengan kombinasi warna semburat merah, "
-        "kekuningan, dan sedikit kehijauan. Tekstur renyah dan mulai mengembangkan aroma manis. "
-        "Sangat cocok untuk distribusi pasar lokal dan siap dikonsumsi dalam 2–4 hari."
-    ),
-    "matang": (
-        "Apel telah matang sempurna dengan warna merah merata khas Fuji, aroma manis yang kuat, "
-        "kadar gula (Brix) optimal, dan tekstur juicy renyah. Siap untuk dikonsumsi langsung atau dipasarkan sebagai grade premium."
-    )
-}
+
+def generate_dynamic_description(pred_label, features_dict, confidence):
+    """
+    Generate dynamic sortation recommendation based on actual color features of the uploaded apple.
+    """
+    # Extract color features
+    mean_r = features_dict.get("mean_r", 0)
+    mean_g = features_dict.get("mean_g", 0)
+    mean_b = features_dict.get("mean_b", 0)
+    mean_h = features_dict.get("mean_h", 0)
+    mean_s = features_dict.get("mean_s", 0)
+    mean_v = features_dict.get("mean_v", 0)
+    red_pct = features_dict.get("red_percentage", 0)
+    green_pct = features_dict.get("green_percentage", 0)
+    yellow_pct = features_dict.get("yellow_percentage", 0)
+    
+    # Determine dominant color
+    if red_pct > 50:
+        dominant_color = "merah"
+    elif green_pct > 40:
+        dominant_color = "hijau"
+    elif yellow_pct > 30:
+        dominant_color = "kuning"
+    else:
+        dominant_color = "campuran"
+    
+    # Determine saturation level
+    if mean_s > 0.5:
+        saturation_desc = "warna sangat pekat dan mencolok"
+    elif mean_s > 0.3:
+        saturation_desc = "warna cukup cerah"
+    else:
+        saturation_desc = "warna pucat"
+    
+    # Determine brightness
+    if mean_v > 0.6:
+        brightness_desc = "permukaan mengkilap"
+    elif mean_v > 0.4:
+        brightness_desc = "permukaan cerah"
+    else:
+        brightness_desc = "permukaan agak kusam"
+    
+    # Build description based on prediction
+    if pred_label == "mentah":
+        desc = f"Apel terdeteksi dengan dominan warna {dominant_color} ({green_pct:.1f}% area hijau)"
+        if green_pct > 60:
+            desc += ", menunjukkan kondisi sangat mentah"
+        else:
+            desc += ", menunjukkan kondisi mentah"
+        
+        desc += f" dengan {saturation_desc} dan {brightness_desc}. "
+        
+        if confidence > 0.8:
+            desc += "Kandungan pati masih sangat tinggi, keasaman tinggi, tekstur keras dan padat. "
+            desc += "REKOMENDASI: Ideal untuk penyimpanan jangka panjang (2-3 bulan di cold storage) "
+            desc += "atau pengiriman jarak jauh. Dapat dipasarkan setelah proses pematangan terkontrol."
+        else:
+            desc += "Kemungkinan masih dalam tahap awal pematangan. "
+            desc += "REKOMENDASI: Penyimpanan dingin atau tunggu pematangan alami 1-2 minggu."
+    
+    elif pred_label == "setengah_matang":
+        desc = f"Apel menunjukkan fase transisi dengan kombinasi warna: "
+        color_mix = []
+        if red_pct > 20:
+            color_mix.append(f"{red_pct:.1f}% merah")
+        if yellow_pct > 20:
+            color_mix.append(f"{yellow_pct:.1f}% kuning")
+        if green_pct > 20:
+            color_mix.append(f"{green_pct:.1f}% hijau")
+        
+        desc += ", ".join(color_mix) if color_mix else f"dominan {dominant_color}"
+        desc += f". {saturation_desc.capitalize()} dengan {brightness_desc}. "
+        
+        if red_pct > yellow_pct:
+            desc += "Proses pematangan sudah cukup maju, aroma manis mulai berkembang. "
+            desc += "REKOMENDASI: Siap dipasarkan untuk konsumsi 2-4 hari ke depan. "
+            desc += "Cocok untuk pasar lokal, supermarket segar, atau segmen konsumen yang menyukai tekstur renyah dengan tingkat manis medium."
+        else:
+            desc += "Masih dalam tahap awal transisi pematangan. "
+            desc += "REKOMENDASI: Dapat dipasarkan segera atau disimpan 3-5 hari untuk mencapai kematangan penuh. "
+            desc += "Cocok untuk distribusi regional dengan waktu tempuh 1-2 hari."
+    
+    elif pred_label == "matang":
+        desc = f"Apel telah mencapai kematangan optimal dengan warna merah mendominasi ({red_pct:.1f}% area merah)"
+        
+        if red_pct > 70:
+            desc += ", menunjukkan tingkat kematangan sempurna khas varietas Fuji"
+        
+        desc += f". {saturation_desc.capitalize()} dengan {brightness_desc}, "
+        
+        if mean_s > 0.5 and mean_v > 0.5:
+            desc += "mengindikasikan kadar gula (Brix) tinggi dan tekstur juicy. "
+        else:
+            desc += "tekstur renyah dengan aroma manis. "
+        
+        if confidence > 0.8:
+            desc += "REKOMENDASI: Siap konsumsi langsung! Ideal untuk pasar premium, ekspor, atau segmen retail kelas atas. "
+            desc += "Jual dalam 5-7 hari untuk mempertahankan kesegaran optimal. "
+            desc += "Dapat dipasarkan sebagai grade A/premium dengan harga tertinggi."
+        else:
+            desc += "REKOMENDASI: Siap konsumsi. Pasarkan segera untuk mendapatkan nilai jual terbaik. "
+            desc += "Cocok untuk pasar segar, toko buah, atau konsumsi rumah tangga."
+    
+    else:
+        desc = "Tingkat kematangan berhasil diprediksi berdasarkan analisis fitur warna RGB-HSV."
+    
+    return desc
 
 
 class AppleRipenessClassifier:
@@ -84,7 +175,7 @@ class AppleRipenessClassifier:
             distances, indices = self.model.kneighbors(features_scaled)
             confidence = 1.0
 
-        description = DESCRIPTIONS.get(pred_label, "Tingkat kematangan berhasil diprediksi.")
+        description = generate_dynamic_description(pred_label, features_dict, confidence)
 
         return {
             "preprocessed": preprocessed,

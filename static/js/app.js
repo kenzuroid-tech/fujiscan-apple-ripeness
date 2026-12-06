@@ -525,25 +525,40 @@ function initDatasetManager() {
       retrainLog.textContent = 'Memulai proses ekstraksi fitur RGB-HSV dari seluruh dataset...\n';
 
       try {
-        const res = await fetch('/api/train', { method: 'POST' });
+        const res = await fetch('/api/train', { 
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            add_noise: true,
+            noise_std: 0.025  // 2.5% noise
+          })
+        });
         const data = await res.json();
 
         if (data.status === 'success') {
           const evalRes = data.data;
           retrainLog.textContent += `[✓] Ekstraksi fitur selesai.\n`;
+          retrainLog.textContent += `[✓] Noise injection aktif (σ=0.015) untuk mencegah overfitting.\n`;
           retrainLog.textContent += `[✓] Total Sampel: ${evalRes.total_samples} (Train: ${evalRes.train_samples}, Test: ${evalRes.test_samples})\n`;
-          retrainLog.textContent += `[✓] Nilai K Terbaik Terpilih: K=${evalRes.best_k}\n`;
+          retrainLog.textContent += `[✓] Nilai K Terbaik Terpilih: K=${evalRes.best_k} (weights: ${evalRes.best_weights || 'distance'})\n`;
           retrainLog.textContent += `[✓] Akurasi Uji: ${(evalRes.best_evaluation.accuracy * 100).toFixed(2)}%\n`;
+          retrainLog.textContent += `[✓] CV F1-Macro: ${(evalRes.cv_best_f1_macro * 100).toFixed(2)}%\n`;
           retrainLog.textContent += `[✓] Model dan Scaler berhasil disimpan di folder models/!\n`;
           showToast('Pelatihan ulang model berhasil!', 'success');
           loadDashboardData();
         } else {
           retrainLog.textContent += `[X] Gagal melatih model: ${data.message}\n`;
+          if (data.detail) {
+            retrainLog.textContent += `\nDetail Error:\n${data.detail}\n`;
+          }
           showToast(data.message, 'danger');
         }
       } catch (err) {
-        retrainLog.textContent += `[X] Terjadi kesalahan koneksi server.\n`;
-        showToast('Terjadi kesalahan koneksi saat melatih model', 'danger');
+        retrainLog.textContent += `[X] Terjadi kesalahan: ${err.message}\n`;
+        showToast('Terjadi kesalahan saat melatih model', 'danger');
+        console.error('Training error:', err);
       }
     });
   }

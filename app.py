@@ -240,16 +240,30 @@ def delete_dataset_image():
 @app.route("/api/train", methods=["POST"])
 def retrain_model():
     try:
+        # Get parameters from request (optional) - support both JSON and form data
+        if request.is_json:
+            data = request.get_json() or {}
+        else:
+            data = {}
+        
+        noise_enabled = data.get("add_noise", True)
+        noise_std = data.get("noise_std", 0.025)  # 2.5% noise - increased for better effect
+        
         eval_result = train_knn_model(
             dataset_dir=DEFAULT_DATASET_DIR,
             models_dir=DEFAULT_MODELS_DIR,
             random_state=42,
-            preferred_k=7
+            preferred_k=7,
+            add_feature_noise=noise_enabled,
+            noise_std=noise_std,
         )
         classifier.load_model()
         return jsonify({"status": "success", "data": eval_result})
     except Exception as e:
-        return jsonify({"status": "error", "message": str(e)}), 500
+        import traceback
+        error_detail = traceback.format_exc()
+        print(f"Training error: {error_detail}")
+        return jsonify({"status": "error", "message": str(e), "detail": error_detail}), 500
 
 
 @app.route("/api/evaluation", methods=["GET"])

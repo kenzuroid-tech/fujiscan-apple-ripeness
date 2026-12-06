@@ -1,1 +1,2 @@
 ﻿filename,filepath,actual_label,predicted_label,correct,k_used
+Apel (130).jpg,mentah/Apel (130).jpg,mentah,setengah_matang,False,7
