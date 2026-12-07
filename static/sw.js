@@ -1,8 +1,8 @@
-const CACHE_NAME = 'fujiscan-cache-v5';
+const CACHE_NAME = 'fujiscan-cache-v6';
 const ASSETS_TO_CACHE = [
   '/',
-  '/static/css/style.css?v=5',
-  '/static/js/app.js?v=5',
+  '/static/css/style.css?v=6',
+  '/static/js/app.js?v=6',
   '/static/manifest.json',
   '/static/images/hero-apples.jpg',
   '/static/icons/icon-192.png',

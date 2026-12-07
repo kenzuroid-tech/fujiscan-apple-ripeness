@@ -1089,6 +1089,182 @@ body {
   padding: 2px;
 }
 
+/* ==================== PLOT GRAFIK & SAMPEL TERBAIK ==================== */
+.plot-empty-card {
+  text-align: center;
+  padding: 52px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.plot-empty-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--forest-light);
+  color: var(--forest);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--forest-border);
+}
+
+.plot-empty-card h4 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.plot-empty-card p {
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  max-width: 560px;
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+
+.plot-labels-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.plot-label-card {
+  padding: 22px;
+}
+
+.plot-samples-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.plot-sample-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(27, 46, 31, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.plot-sample-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+}
+
+.plot-sample-img-wrap {
+  position: relative;
+  background: var(--surface-soft);
+  height: 210px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.plot-sample-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #FFFFFF;
+}
+
+.plot-code-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.plot-rank-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(30, 41, 32, 0.82);
+  color: #FFFFFF;
+}
+
+.plot-sample-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plot-sample-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.plot-sample-filename {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.plot-sample-total {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--forest);
+  background: var(--forest-light);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.plot-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.plot-metric-chip {
+  background: var(--surface-soft);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.plot-metric-chip span {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.plot-metric-chip strong {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.plot-color-meta {
+  font-size: 0.73rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-soft);
+}
+
 /* ==================== TABLES & HISTORY ==================== */
 .table-container {
   overflow-x: auto;
@@ -1221,7 +1397,8 @@ body {
   .grid-2,
   .grid-4,
   .method-strip,
-  .ripeness-cards-grid {
+  .ripeness-cards-grid,
+  .plot-samples-grid {
     grid-template-columns: 1fr;
   }
 

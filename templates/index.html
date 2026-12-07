@@ -15,7 +15,7 @@
   <link rel="icon" type="image/png" href="/static/icons/favicon.png">
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=5">
+  <link rel="stylesheet" href="/static/css/style.css?v=6">
 </head>
 <body>
 
@@ -34,6 +34,7 @@
         <button class="nav-item active" data-target="dashboard">Dashboard</button>
         <button class="nav-item" data-target="classify">Klasifikasi Apel</button>
         <button class="nav-item" data-target="dataset">Dataset</button>
+        <button class="nav-item" data-target="plot">Plot Grafik</button>
         <button class="nav-item" data-target="evaluation">Evaluasi Model</button>
         <button class="nav-item" data-target="history">Riwayat</button>
         <button class="nav-item" data-target="about">Tentang</button>
@@ -469,6 +470,10 @@
             <p class="card-subtitle">Terorganisir dalam folder mentah, setengah_matang, dan matang</p>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button id="btn-dataset-plot" class="btn btn-secondary" onclick="openPlotAndRun()">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 5-6"/></svg>
+              Plot
+            </button>
             <button id="btn-open-upload-modal" class="btn btn-outline">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
               Tambah Gambar
@@ -493,12 +498,84 @@
       </div>
     </section>
 
+    <!-- ================== 3B. PLOT GRAFIK & SAMPEL TERBAIK ================== -->
+    <section id="section-plot" class="page-section">
+      <div class="breadcrumb">Beranda / <span>Plot Grafik</span></div>
+      <div class="page-header-row" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;">
+        <div>
+          <h2>Plot Grafik &amp; Sampel Terbaik per Label</h2>
+          <p>Klik tombol <strong>Plot</strong> untuk menampilkan 3 gambar apel dengan warna paling mencolok dan permukaan paling mulus dari masing-masing label beserta grafik plot fiturnya.</p>
+        </div>
+        <button id="btn-plot-samples" class="btn btn-primary">
+          <span id="plot-spinner" style="display: none; width: 14px; height: 14px; border: 2px solid #FFF; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite;"></span>
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 5-6"/></svg>
+          <span>Plot</span>
+        </button>
+      </div>
+
+      <!-- Empty State Before Clicking Plot -->
+      <div id="plot-empty-state" class="card plot-empty-card">
+        <div class="plot-empty-icon">
+          <svg width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 5-6"/></svg>
+        </div>
+        <h4>Siap Menampilkan Grafik Plot Dataset</h4>
+        <p>
+          Sistem akan menyeleksi <strong>3 gambar terbaik</strong> dari masing-masing label
+          (<strong>Mentah</strong>, <strong>Setengah Matang</strong>, dan <strong>Matang</strong>)
+          berdasarkan tingkat kepekatan warna paling mencolok serta kehalusan permukaan kulit apel, lalu memvisualisasikan grafik plot fiturnya.
+        </p>
+        <button type="button" class="btn btn-primary" onclick="runPlotAnalysis()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 5-6"/></svg>
+          <span>Klik Plot Sekarang</span>
+        </button>
+      </div>
+
+      <!-- Plot Results (Visible after clicking Plot) -->
+      <div id="plot-results" style="display: none;">
+        <!-- 2 Matplotlib Plot Graphs -->
+        <div class="grid-2" style="margin-bottom: 22px;">
+          <div class="card" style="text-align: center;">
+            <div class="card-header">
+              <div style="text-align: left;">
+                <h4 class="card-title">Grafik Scatter Sebaran Warna RGB</h4>
+                <p class="card-subtitle">Distribusi seluruh dataset dan posisi 9 sampel terbaik (★)</p>
+              </div>
+              <span id="plot-total-badge" class="badge-status ready">0 Citra</span>
+            </div>
+            <img id="img-plot-scatter" src="" alt="Grafik Scatter Sebaran Warna" style="max-width: 100%; height: auto; border-radius: 10px; margin: 0 auto; display: block;">
+          </div>
+
+          <div class="card" style="text-align: center;">
+            <div class="card-header">
+              <div style="text-align: left;">
+                <h4 class="card-title">Grafik Plot Profil Warna &amp; Kehalusan</h4>
+                <p class="card-subtitle">Perbandingan warna dominan, saturasi, dan kemulusan tiap sampel</p>
+              </div>
+              <span class="badge-status ready">3 × 3 Sampel</span>
+            </div>
+            <img id="img-plot-profile" src="" alt="Grafik Plot Profil Warna" style="max-width: 100%; height: auto; border-radius: 10px; margin: 0 auto; display: block;">
+          </div>
+        </div>
+
+        <!-- 3 Representative Images per Label -->
+        <div id="plot-samples-container" class="plot-labels-stack">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
     <!-- ================== 4. MODEL EVALUATION ================== -->
     <section id="section-evaluation" class="page-section">
       <div class="breadcrumb">Beranda / <span>Evaluasi Model</span></div>
-      <div class="page-header-row">
-        <h2>Evaluasi Performa Model KNN</h2>
-        <p>Hasil metrik pengujian aktual pada Stratified Hold-out Test Set (80:20) untuk nilai K = 3, 5, 7, dan 9.</p>
+      <div class="page-header-row" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;">
+        <div>
+          <h2>Evaluasi Performa Model KNN</h2>
+          <p>Hasil metrik pengujian aktual pada Stratified Hold-out Test Set (80:20) untuk nilai K = 3, 5, 7, dan 9.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="openPlotAndRun()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 4 3 5-6"/></svg>
+          Plot Sampel &amp; Grafik
+        </button>
       </div>
 
       <div class="grid-4" style="margin-bottom: 22px;">
@@ -716,6 +793,6 @@
   }
   </style>
 
-  <script src="/static/js/app.js?v=5"></script>
+  <script src="/static/js/app.js?v=6"></script>
 </body>
 </html>

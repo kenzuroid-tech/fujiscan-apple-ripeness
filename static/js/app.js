@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
   initClassification();
   initDatasetManager();
+  initPlotFeature();
   initHistory();
   loadDashboardData();
 });
@@ -629,6 +630,150 @@ async function deleteDatasetImage(category, filename) {
   } catch (err) {
     showToast('Gagal menghapus gambar', 'danger');
   }
+}
+
+// ======================== PLOT GRAFIK & SAMPEL TERBAIK ========================
+function initPlotFeature() {
+  const btnPlot = document.getElementById('btn-plot-samples');
+  if (btnPlot) {
+    btnPlot.addEventListener('click', runPlotAnalysis);
+  }
+}
+
+function openPlotAndRun() {
+  navigateTo('plot');
+  runPlotAnalysis();
+}
+
+async function runPlotAnalysis() {
+  const btnPlot = document.getElementById('btn-plot-samples');
+  const spinner = document.getElementById('plot-spinner');
+  const emptyState = document.getElementById('plot-empty-state');
+  const resultsWrap = document.getElementById('plot-results');
+
+  if (btnPlot) btnPlot.disabled = true;
+  if (spinner) spinner.style.display = 'inline-block';
+
+  try {
+    const res = await fetch('/api/dataset/plot-samples');
+    const data = await res.json();
+
+    if (data.status === 'success') {
+      renderPlotResults(data);
+      if (emptyState) emptyState.style.display = 'none';
+      if (resultsWrap) resultsWrap.style.display = 'block';
+      showToast('Plot grafik & 3 sampel terbaik per label berhasil dimuat!', 'success');
+    } else {
+      showToast(data.message || 'Gagal memuat grafik plot', 'danger');
+    }
+  } catch (err) {
+    console.error('Error loading plot samples:', err);
+    showToast('Terjadi kesalahan saat memproses grafik plot', 'danger');
+  } finally {
+    if (spinner) spinner.style.display = 'none';
+    if (btnPlot) btnPlot.disabled = false;
+  }
+}
+
+function renderPlotResults(data) {
+  const scatterImg = document.getElementById('img-plot-scatter');
+  const profileImg = document.getElementById('img-plot-profile');
+  const totalBadge = document.getElementById('plot-total-badge');
+  const container = document.getElementById('plot-samples-container');
+
+  if (scatterImg && data.scatter_plot_img) {
+    scatterImg.src = 'data:image/png;base64,' + data.scatter_plot_img;
+  }
+  if (profileImg && data.profile_plot_img) {
+    profileImg.src = 'data:image/png;base64,' + data.profile_plot_img;
+  }
+  if (totalBadge && data.total_analyzed !== undefined) {
+    totalBadge.textContent = `${data.total_analyzed} Citra Dianalisis`;
+  }
+
+  if (!container) return;
+
+  const labelConfig = [
+    {
+      key: 'mentah',
+      title: 'Label: Mentah',
+      subtitle: '3 citra apel mentah dengan warna hijau paling mencolok & kulit paling mulus',
+      badgeClass: 'badge-mentah'
+    },
+    {
+      key: 'setengah_matang',
+      title: 'Label: Setengah Matang',
+      subtitle: '3 citra apel transisi dengan warna kuning-merah paling mencolok & kulit paling mulus',
+      badgeClass: 'badge-setengah'
+    },
+    {
+      key: 'matang',
+      title: 'Label: Matang',
+      subtitle: '3 citra apel matang dengan warna merah paling mencolok & kulit paling mulus',
+      badgeClass: 'badge-matang'
+    }
+  ];
+
+  const samplesByLabel = data.samples || {};
+  const classTotals = data.class_totals || {};
+
+  container.innerHTML = labelConfig.map(cfg => {
+    const items = samplesByLabel[cfg.key] || [];
+    const totalCount = classTotals[cfg.key] || items.length;
+
+    const cardsHtml = items.length
+      ? items.map(item => {
+          const f = item.features || {};
+          const imgUrl = `/api/dataset/image/${cfg.key}/${encodeURIComponent(item.filename)}`;
+          return `
+            <div class="plot-sample-card">
+              <div class="plot-sample-img-wrap">
+                <img src="${imgUrl}" alt="${item.filename}" loading="lazy" onerror="this.src='/static/icons/placeholder.png'">
+                <span class="plot-code-badge ${cfg.badgeClass}">${item.plot_code}</span>
+                <span class="plot-rank-badge">#${item.rank} Terbaik</span>
+              </div>
+              <div class="plot-sample-body">
+                <div class="plot-sample-title">
+                  <span class="plot-sample-filename" title="${item.filename}">${item.filename}</span>
+                  <span class="plot-sample-total">Skor ${item.total_score}</span>
+                </div>
+                <div class="plot-metrics-row">
+                  <div class="plot-metric-chip">
+                    <span>Warna Mencolok</span>
+                    <strong>${item.vivid_score}%</strong>
+                  </div>
+                  <div class="plot-metric-chip">
+                    <span>Kehalusan (Mulus)</span>
+                    <strong>${item.smooth_score}%</strong>
+                  </div>
+                </div>
+                <div class="plot-color-meta">
+                  <div><strong>Dominasi Warna:</strong> Merah ${((f.red_percentage || 0) * 100).toFixed(0)}% · Kuning ${((f.yellow_percentage || 0) * 100).toFixed(0)}% · Hijau ${((f.green_percentage || 0) * 100).toFixed(0)}%</div>
+                  <div><strong>RGB:</strong> (${(f.mean_r || 0).toFixed(2)}, ${(f.mean_g || 0).toFixed(2)}, ${(f.mean_b || 0).toFixed(2)}) · <strong>Sat:</strong> ${((f.mean_s || 0) * 100).toFixed(0)}%</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<p style="color: var(--ink-muted); font-size: 0.85rem;">Belum ada sampel gambar pada label ini.</p>';
+
+    return `
+      <div class="card plot-label-card">
+        <div class="card-header" style="flex-wrap: wrap;">
+          <div>
+            <h4 class="card-title">${cfg.title}</h4>
+            <p class="card-subtitle">${cfg.subtitle}</p>
+          </div>
+          <span class="prediction-badge ${cfg.badgeClass}" style="font-size: 0.78rem; padding: 5px 14px; margin: 0;">
+            ${items.length} Sampel Pilihan (dari ${totalCount})
+          </span>
+        </div>
+        <div class="plot-samples-grid">
+          ${cardsHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 // ======================== MODEL EVALUATION ========================

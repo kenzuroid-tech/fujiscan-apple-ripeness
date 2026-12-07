@@ -24,6 +24,7 @@ from src.classification import AppleRipenessClassifier
 from src.model_training import train_knn_model, DEFAULT_DATASET_DIR, DEFAULT_MODELS_DIR, CLASS_LABELS
 from src.database import HistoryDatabase, DEFAULT_DB_PATH
 from src.evaluation import get_model_evaluation, generate_confusion_matrix_chart, generate_k_comparison_chart
+from src.plot_analysis import get_plot_samples_and_charts
 
 app = Flask(
     __name__,
@@ -294,6 +295,22 @@ def get_evaluation():
         "confusion_matrix_img": cm_img,
         "k_comparison_img": k_comp_img
     })
+
+
+@app.route("/api/dataset/plot-samples", methods=["GET"])
+def get_dataset_plot_samples():
+    try:
+        plot_data = get_plot_samples_and_charts(
+            dataset_dir=DEFAULT_DATASET_DIR,
+            models_dir=DEFAULT_MODELS_DIR,
+            top_n=3,
+        )
+        return jsonify({
+            "status": "success",
+            **plot_data,
+        })
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"Gagal membuat grafik plot: {str(e)}"}), 500
 
 
 # ======================== HISTORY API ========================
