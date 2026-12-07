@@ -15,7 +15,7 @@
   <link rel="icon" type="image/png" href="/static/icons/favicon.png">
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=4">
+  <link rel="stylesheet" href="/static/css/style.css?v=5">
 </head>
 <body>
 
@@ -101,8 +101,8 @@
             <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
           </div>
           <div>
-            <div class="strip-title">6 Fitur RGB & HSV</div>
-            <div class="strip-sub">Mean R, G, B, H, S, V (0–1)</div>
+            <div class="strip-title">12 Fitur RGB &amp; HSV</div>
+            <div class="strip-sub">Mean, Std Dev &amp; Persen Warna</div>
           </div>
         </div>
 
@@ -398,8 +398,8 @@
             </div>
           </div>
 
-          <div class="card-title" style="font-size: 0.92rem; margin-top: 18px; margin-bottom: 2px;">Ekstraksi 6 Fitur Warna (Area Buah)</div>
-          <p style="font-size: 0.75rem; color: var(--ink-muted);">Nilai rata-rata ternormalisasi ke rentang 0.0 – 1.0</p>
+          <div class="card-title" style="font-size: 0.92rem; margin-top: 18px; margin-bottom: 2px;">Ekstraksi 12 Fitur Warna (Area Buah)</div>
+          <p style="font-size: 0.75rem; color: var(--ink-muted);">Mean RGB-HSV, Standar Deviasi HSV, dan Persentase Warna Dominan (0.0 – 1.0)</p>
           <div class="features-grid">
             <div class="feature-pill">
               <span class="feature-pill-name">Mean R</span>
@@ -424,6 +424,30 @@
             <div class="feature-pill">
               <span class="feature-pill-name">Mean V (Val)</span>
               <span id="feat-v" class="feature-pill-val">-</span>
+            </div>
+            <div class="feature-pill">
+              <span class="feature-pill-name">Std H (Hue)</span>
+              <span id="feat-std-h" class="feature-pill-val">-</span>
+            </div>
+            <div class="feature-pill">
+              <span class="feature-pill-name">Std S (Sat)</span>
+              <span id="feat-std-s" class="feature-pill-val">-</span>
+            </div>
+            <div class="feature-pill">
+              <span class="feature-pill-name">Std V (Val)</span>
+              <span id="feat-std-v" class="feature-pill-val">-</span>
+            </div>
+            <div class="feature-pill">
+              <span class="feature-pill-name">Area Merah</span>
+              <span id="feat-red-pct" class="feature-pill-val">-</span>
+            </div>
+            <div class="feature-pill">
+              <span class="feature-pill-name">Area Hijau</span>
+              <span id="feat-green-pct" class="feature-pill-val">-</span>
+            </div>
+            <div class="feature-pill">
+              <span class="feature-pill-name">Area Kuning</span>
+              <span id="feat-yellow-pct" class="feature-pill-val">-</span>
             </div>
           </div>
         </div>
@@ -570,8 +594,8 @@
     <section id="section-history" class="page-section">
       <div class="breadcrumb">Beranda / <span>Riwayat Klasifikasi</span></div>
       <div class="page-header-row">
-        <h2>Riwayat Pengujian & Sortasi</h2>
-        <p>Log klasifikasi tersimpan otomatis beserta nilai ekstraksi 6 fitur RGB-HSV.</p>
+        <h2>Riwayat Pengujian &amp; Sortasi</h2>
+        <p>Log klasifikasi tersimpan otomatis beserta nilai ekstraksi 12 fitur warna RGB-HSV.</p>
       </div>
 
       <div class="card">
@@ -623,7 +647,7 @@
           <ol style="padding-left: 20px; margin-bottom: 16px; color: var(--ink-muted);">
             <li><strong style="color:var(--ink);">Akuisisi Citra:</strong> Pengguna mengunggah citra apel Fuji dalam format JPG, JPEG, atau PNG.</li>
             <li><strong style="color:var(--ink);">Preprocessing & Segmentasi:</strong> Citra diubah ke ukuran standar 300&times;300 piksel, dihaluskan dengan Gaussian Blur, lalu dipisahkan dari latar belakang dengan Otsu Thresholding dan deteksi kontur (dilengkapi fallback ROI elips tengah).</li>
-            <li><strong style="color:var(--ink);">Ekstraksi Fitur Warna:</strong> Citra dikonversi dari BGR ke RGB dan HSV, lalu dihitung nilai rata-rata ternormalisasi (0–1) hanya pada area buah untuk 6 fitur: Mean R, G, B, H, S, dan V.</li>
+            <li><strong style="color:var(--ink);">Ekstraksi Fitur Warna:</strong> Citra dikonversi dari BGR ke RGB dan HSV, lalu dihitung 12 fitur ternormalisasi (0–1) hanya pada area buah: Mean (R, G, B, H, S, V), Standar Deviasi (H, S, V), serta persentase area warna merah, hijau, dan kuning.</li>
             <li><strong style="color:var(--ink);">Klasifikasi KNN:</strong> Fitur diskalakan dengan <code>StandardScaler</code> lalu diklasifikasikan menggunakan <code>KNeighborsClassifier</code> dengan jarak Euclidean dan pembagian dataset Stratified 80:20 (menguji K = 3, 5, 7, 9).</li>
           </ol>
 
@@ -692,6 +716,6 @@
   }
   </style>
 
-  <script src="/static/js/app.js?v=4"></script>
+  <script src="/static/js/app.js?v=5"></script>
 </body>
 </html>

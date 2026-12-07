@@ -41,9 +41,20 @@ class HistoryDatabase:
                     mean_h REAL NOT NULL,
                     mean_s REAL NOT NULL,
                     mean_v REAL NOT NULL,
+                    std_h REAL DEFAULT 0.0,
+                    std_s REAL DEFAULT 0.0,
+                    std_v REAL DEFAULT 0.0,
+                    red_percentage REAL DEFAULT 0.0,
+                    green_percentage REAL DEFAULT 0.0,
+                    yellow_percentage REAL DEFAULT 0.0,
                     warning TEXT
                 )
             """)
+            # Migrate existing DBs safely if new columns are missing
+            existing_cols = {row[1] for row in conn.execute("PRAGMA table_info(history)").fetchall()}
+            for col in ("std_h", "std_s", "std_v", "red_percentage", "green_percentage", "yellow_percentage"):
+                if col not in existing_cols:
+                    conn.execute(f"ALTER TABLE history ADD COLUMN {col} REAL DEFAULT 0.0")
             conn.commit()
 
     def add_history(self, filename, prediction, confidence, probabilities, features, thumbnail_base64=None, warning=None):
@@ -58,8 +69,10 @@ class HistoryDatabase:
                 INSERT INTO history (
                     filename, thumbnail_base64, timestamp, prediction, confidence,
                     prob_mentah, prob_setengah, prob_matang,
-                    mean_r, mean_g, mean_b, mean_h, mean_s, mean_v, warning
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    mean_r, mean_g, mean_b, mean_h, mean_s, mean_v,
+                    std_h, std_s, std_v, red_percentage, green_percentage, yellow_percentage,
+                    warning
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 filename,
                 thumbnail_base64,
@@ -75,6 +88,12 @@ class HistoryDatabase:
                 float(features.get("mean_h", 0.0)),
                 float(features.get("mean_s", 0.0)),
                 float(features.get("mean_v", 0.0)),
+                float(features.get("std_h", 0.0)),
+                float(features.get("std_s", 0.0)),
+                float(features.get("std_v", 0.0)),
+                float(features.get("red_percentage", 0.0)),
+                float(features.get("green_percentage", 0.0)),
+                float(features.get("yellow_percentage", 0.0)),
                 warning
             ))
             conn.commit()

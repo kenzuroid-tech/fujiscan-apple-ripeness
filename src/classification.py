@@ -1,8 +1,3 @@
-"""
-Classification Pipeline Module for Fuji Apple Ripeness Classification.
-Integrates preprocessing, feature extraction, scaling, and KNN prediction with class probability scores.
-"""
-
 import os
 import joblib
 import numpy as np
@@ -23,9 +18,9 @@ def generate_dynamic_description(pred_label, features_dict, confidence):
     mean_h = features_dict.get("mean_h", 0)
     mean_s = features_dict.get("mean_s", 0)
     mean_v = features_dict.get("mean_v", 0)
-    red_pct = features_dict.get("red_percentage", 0)
-    green_pct = features_dict.get("green_percentage", 0)
-    yellow_pct = features_dict.get("yellow_percentage", 0)
+    red_pct = features_dict.get("red_percentage", 0) * 100.0
+    green_pct = features_dict.get("green_percentage", 0) * 100.0
+    yellow_pct = features_dict.get("yellow_percentage", 0) * 100.0
     
     # Determine dominant color
     if red_pct > 50:

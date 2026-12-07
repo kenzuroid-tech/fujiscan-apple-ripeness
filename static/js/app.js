@@ -438,13 +438,22 @@ function renderClassificationResults(res) {
   document.getElementById('prob-val-matang').textContent = `${pMatang.toFixed(1)}%`;
   document.getElementById('prob-bar-matang').style.width = `${pMatang}%`;
 
-  const feat = res.features_dict;
-  document.getElementById('feat-r').textContent = feat.mean_r;
-  document.getElementById('feat-g').textContent = feat.mean_g;
-  document.getElementById('feat-b').textContent = feat.mean_b;
-  document.getElementById('feat-h').textContent = feat.mean_h;
-  document.getElementById('feat-s').textContent = feat.mean_s;
-  document.getElementById('feat-v').textContent = feat.mean_v;
+  const feat = res.features_dict || {};
+  const fmt = (v) => (typeof v === 'number' ? v.toFixed(4) : '-');
+  const fmtPct = (v) => (typeof v === 'number' ? `${(v * 100).toFixed(1)}%` : '-');
+
+  document.getElementById('feat-r').textContent = fmt(feat.mean_r);
+  document.getElementById('feat-g').textContent = fmt(feat.mean_g);
+  document.getElementById('feat-b').textContent = fmt(feat.mean_b);
+  document.getElementById('feat-h').textContent = fmt(feat.mean_h);
+  document.getElementById('feat-s').textContent = fmt(feat.mean_s);
+  document.getElementById('feat-v').textContent = fmt(feat.mean_v);
+  document.getElementById('feat-std-h').textContent = fmt(feat.std_h);
+  document.getElementById('feat-std-s').textContent = fmt(feat.std_s);
+  document.getElementById('feat-std-v').textContent = fmt(feat.std_v);
+  document.getElementById('feat-red-pct').textContent = fmtPct(feat.red_percentage);
+  document.getElementById('feat-green-pct').textContent = fmtPct(feat.green_percentage);
+  document.getElementById('feat-yellow-pct').textContent = fmtPct(feat.yellow_percentage);
 
   document.getElementById('results-card').style.display = 'block';
 }
@@ -727,9 +736,11 @@ async function loadHistoryData() {
           </td>
           <td><strong>${(item.confidence * 100).toFixed(1)}%</strong></td>
           <td>
-            <div style="font-size:0.75rem;font-family:monospace;color:var(--ink-muted);">
+            <div style="font-size:0.74rem;font-family:monospace;color:var(--ink-muted);line-height:1.45;">
               R:${item.mean_r.toFixed(3)} | G:${item.mean_g.toFixed(3)} | B:${item.mean_b.toFixed(3)}<br>
-              H:${item.mean_h.toFixed(3)} | S:${item.mean_s.toFixed(3)} | V:${item.mean_v.toFixed(3)}
+              H:${item.mean_h.toFixed(3)} | S:${item.mean_s.toFixed(3)} | V:${item.mean_v.toFixed(3)}<br>
+              Std(${(item.std_h ?? 0).toFixed(2)}, ${(item.std_s ?? 0).toFixed(2)}, ${(item.std_v ?? 0).toFixed(2)}) |
+              M:${((item.red_percentage ?? 0) * 100).toFixed(0)}% H:${((item.green_percentage ?? 0) * 100).toFixed(0)}% K:${((item.yellow_percentage ?? 0) * 100).toFixed(0)}%
             </div>
           </td>
           <td>
