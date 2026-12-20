@@ -15,78 +15,41 @@
         "setengah_matang": 67,
         "matang": 75
     },
+    "feature_count": 12,
+    "features": [
+        "mean_r",
+        "mean_g",
+        "mean_b",
+        "mean_h",
+        "mean_s",
+        "mean_v",
+        "std_h",
+        "std_s",
+        "std_v",
+        "red_percentage",
+        "green_percentage",
+        "yellow_percentage"
+    ],
     "best_k": 7,
+    "best_weights": "distance",
     "baseline_k": 7,
+    "selection_method": "StratifiedKFold cross-validation on training split using macro-F1 with distance weighting",
+    "noise_injection": {
+        "enabled": true,
+        "std": 0.025,
+        "purpose": "Simulate real-world measurement variability"
+    },
+    "cv_folds": 3,
+    "cv_best_f1_macro": 0.9049,
     "k_experiments": {
-        "3": {
-            "k": 3,
-            "accuracy": 0.9762,
-            "precision_weighted": 0.9779,
-            "recall_weighted": 0.9762,
-            "f1_weighted": 0.9762,
-            "precision_macro": 0.9762,
-            "recall_macro": 0.9762,
-            "f1_macro": 0.9753,
-            "confusion_matrix": [
-                [
-                    13,
-                    0,
-                    0
-                ],
-                [
-                    1,
-                    13,
-                    0
-                ],
-                [
-                    0,
-                    0,
-                    15
-                ]
-            ],
-            "classification_report": {
-                "Mentah": {
-                    "precision": 0.9285714285714286,
-                    "recall": 1.0,
-                    "f1-score": 0.9629629629629629,
-                    "support": 13.0
-                },
-                "Setengah Matang": {
-                    "precision": 1.0,
-                    "recall": 0.9285714285714286,
-                    "f1-score": 0.9629629629629629,
-                    "support": 14.0
-                },
-                "Matang": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 15.0
-                },
-                "accuracy": 0.9761904761904762,
-                "macro avg": {
-                    "precision": 0.9761904761904763,
-                    "recall": 0.9761904761904763,
-                    "f1-score": 0.9753086419753085,
-                    "support": 42.0
-                },
-                "weighted avg": {
-                    "precision": 0.977891156462585,
-                    "recall": 0.9761904761904762,
-                    "f1-score": 0.9761904761904762,
-                    "support": 42.0
-                }
-            }
-        },
         "5": {
-            "k": 5,
             "accuracy": 0.9762,
-            "precision_weighted": 0.9779,
+            "precision_weighted": 0.9778,
             "recall_weighted": 0.9762,
             "f1_weighted": 0.9762,
-            "precision_macro": 0.9762,
-            "recall_macro": 0.9762,
-            "f1_macro": 0.9753,
+            "precision_macro": 0.9778,
+            "recall_macro": 0.9778,
+            "f1_macro": 0.977,
             "confusion_matrix": [
                 [
                     13,
@@ -94,180 +57,124 @@
                     0
                 ],
                 [
-                    1,
-                    13,
+                    0,
+                    14,
                     0
                 ],
                 [
                     0,
-                    0,
-                    15
+                    1,
+                    14
                 ]
             ],
             "classification_report": {
                 "Mentah": {
-                    "precision": 0.9285714285714286,
+                    "precision": 1.0,
                     "recall": 1.0,
-                    "f1-score": 0.9629629629629629,
+                    "f1-score": 1.0,
                     "support": 13.0
                 },
                 "Setengah Matang": {
-                    "precision": 1.0,
-                    "recall": 0.9285714285714286,
-                    "f1-score": 0.9629629629629629,
+                    "precision": 0.9333333333333333,
+                    "recall": 1.0,
+                    "f1-score": 0.9655172413793104,
                     "support": 14.0
                 },
                 "Matang": {
                     "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
+                    "recall": 0.9333333333333333,
+                    "f1-score": 0.9655172413793104,
                     "support": 15.0
                 },
                 "accuracy": 0.9761904761904762,
                 "macro avg": {
-                    "precision": 0.9761904761904763,
-                    "recall": 0.9761904761904763,
-                    "f1-score": 0.9753086419753085,
+                    "precision": 0.9777777777777779,
+                    "recall": 0.9777777777777779,
+                    "f1-score": 0.9770114942528737,
                     "support": 42.0
                 },
                 "weighted avg": {
-                    "precision": 0.977891156462585,
+                    "precision": 0.9777777777777776,
                     "recall": 0.9761904761904762,
                     "f1-score": 0.9761904761904762,
                     "support": 42.0
                 }
-            }
+            },
+            "k": 5,
+            "weights": "distance",
+            "cv_f1_macro": 0.8601
         },
         "7": {
+            "accuracy": 0.9762,
+            "precision_weighted": 0.9778,
+            "recall_weighted": 0.9762,
+            "f1_weighted": 0.9762,
+            "precision_macro": 0.9778,
+            "recall_macro": 0.9778,
+            "f1_macro": 0.977,
+            "confusion_matrix": [
+                [
+                    13,
+                    0,
+                    0
+                ],
+                [
+                    0,
+                    14,
+                    0
+                ],
+                [
+                    0,
+                    1,
+                    14
+                ]
+            ],
+            "classification_report": {
+                "Mentah": {
+                    "precision": 1.0,
+                    "recall": 1.0,
+                    "f1-score": 1.0,
+                    "support": 13.0
+                },
+                "Setengah Matang": {
+                    "precision": 0.9333333333333333,
+                    "recall": 1.0,
+                    "f1-score": 0.9655172413793104,
+                    "support": 14.0
+                },
+                "Matang": {
+                    "precision": 1.0,
+                    "recall": 0.9333333333333333,
+                    "f1-score": 0.9655172413793104,
+                    "support": 15.0
+                },
+                "accuracy": 0.9761904761904762,
+                "macro avg": {
+                    "precision": 0.9777777777777779,
+                    "recall": 0.9777777777777779,
+                    "f1-score": 0.9770114942528737,
+                    "support": 42.0
+                },
+                "weighted avg": {
+                    "precision": 0.9777777777777776,
+                    "recall": 0.9761904761904762,
+                    "f1-score": 0.9761904761904762,
+                    "support": 42.0
+                }
+            },
             "k": 7,
-            "accuracy": 1.0,
-            "precision_weighted": 1.0,
-            "recall_weighted": 1.0,
-            "f1_weighted": 1.0,
-            "precision_macro": 1.0,
-            "recall_macro": 1.0,
-            "f1_macro": 1.0,
-            "confusion_matrix": [
-                [
-                    13,
-                    0,
-                    0
-                ],
-                [
-                    0,
-                    14,
-                    0
-                ],
-                [
-                    0,
-                    0,
-                    15
-                ]
-            ],
-            "classification_report": {
-                "Mentah": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 13.0
-                },
-                "Setengah Matang": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 14.0
-                },
-                "Matang": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 15.0
-                },
-                "accuracy": 1.0,
-                "macro avg": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 42.0
-                },
-                "weighted avg": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 42.0
-                }
-            }
-        },
-        "9": {
-            "k": 9,
-            "accuracy": 1.0,
-            "precision_weighted": 1.0,
-            "recall_weighted": 1.0,
-            "f1_weighted": 1.0,
-            "precision_macro": 1.0,
-            "recall_macro": 1.0,
-            "f1_macro": 1.0,
-            "confusion_matrix": [
-                [
-                    13,
-                    0,
-                    0
-                ],
-                [
-                    0,
-                    14,
-                    0
-                ],
-                [
-                    0,
-                    0,
-                    15
-                ]
-            ],
-            "classification_report": {
-                "Mentah": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 13.0
-                },
-                "Setengah Matang": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 14.0
-                },
-                "Matang": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 15.0
-                },
-                "accuracy": 1.0,
-                "macro avg": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 42.0
-                },
-                "weighted avg": {
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1-score": 1.0,
-                    "support": 42.0
-                }
-            }
+            "weights": "distance",
+            "cv_f1_macro": 0.9049
         }
     },
     "best_evaluation": {
-        "k": 7,
-        "accuracy": 1.0,
-        "precision_weighted": 1.0,
-        "recall_weighted": 1.0,
-        "f1_weighted": 1.0,
-        "precision_macro": 1.0,
-        "recall_macro": 1.0,
-        "f1_macro": 1.0,
+        "accuracy": 0.9762,
+        "precision_weighted": 0.9778,
+        "recall_weighted": 0.9762,
+        "f1_weighted": 0.9762,
+        "precision_macro": 0.9778,
+        "recall_macro": 0.9778,
+        "f1_macro": 0.977,
         "confusion_matrix": [
             [
                 13,
@@ -281,8 +188,8 @@
             ],
             [
                 0,
-                0,
-                15
+                1,
+                14
             ]
         ],
         "classification_report": {
@@ -293,43 +200,387 @@
                 "support": 13.0
             },
             "Setengah Matang": {
-                "precision": 1.0,
+                "precision": 0.9333333333333333,
                 "recall": 1.0,
-                "f1-score": 1.0,
+                "f1-score": 0.9655172413793104,
                 "support": 14.0
             },
             "Matang": {
                 "precision": 1.0,
-                "recall": 1.0,
-                "f1-score": 1.0,
+                "recall": 0.9333333333333333,
+                "f1-score": 0.9655172413793104,
                 "support": 15.0
             },
-            "accuracy": 1.0,
+            "accuracy": 0.9761904761904762,
             "macro avg": {
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1-score": 1.0,
+                "precision": 0.9777777777777779,
+                "recall": 0.9777777777777779,
+                "f1-score": 0.9770114942528737,
                 "support": 42.0
             },
             "weighted avg": {
-                "precision": 1.0,
-                "recall": 1.0,
-                "f1-score": 1.0,
+                "precision": 0.9777777777777776,
+                "recall": 0.9761904761904762,
+                "f1-score": 0.9761904761904762,
                 "support": 42.0
             }
-        }
+        },
+        "k": 7,
+        "weights": "distance",
+        "cv_f1_macro": 0.9049
     },
     "target_names": [
         "Mentah",
         "Setengah Matang",
         "Matang"
     ],
-    "features": [
-        "mean_r",
-        "mean_g",
-        "mean_b",
-        "mean_h",
-        "mean_s",
-        "mean_v"
-    ]
+    "final_model_training_samples": 206,
+    "prediction_summary": {
+        "total_tested": 42,
+        "correct_predictions": 41,
+        "incorrect_predictions": 1,
+        "accuracy": 0.9762
+    },
+    "test_predictions": [
+        {
+            "filename": "Apel (122).jpg",
+            "filepath": "mentah/Apel (122).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (280).jpg",
+            "filepath": "matang/Apel (280).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (470).jpg",
+            "filepath": "setengah_matang/Apel (470).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (251).jpg",
+            "filepath": "setengah_matang/Apel (251).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (25).jpg",
+            "filepath": "mentah/Apel (25).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (460).jpg",
+            "filepath": "matang/Apel (460).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (98).jpg",
+            "filepath": "mentah/Apel (98).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (247).jpg",
+            "filepath": "matang/Apel (247).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (462).jpg",
+            "filepath": "matang/Apel (462).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (27).jpg",
+            "filepath": "matang/Apel (27).jpg",
+            "actual_label": "matang",
+            "predicted_label": "setengah_matang",
+            "correct": false,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (267).jpg",
+            "filepath": "matang/Apel (267).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (276).jpg",
+            "filepath": "matang/Apel (276).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (277).jpg",
+            "filepath": "mentah/Apel (277).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (459).jpg",
+            "filepath": "matang/Apel (459).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (189).jpg",
+            "filepath": "mentah/Apel (189).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (469).jpg",
+            "filepath": "setengah_matang/Apel (469).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (240).jpg",
+            "filepath": "matang/Apel (240).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (268).jpg",
+            "filepath": "mentah/Apel (268).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (483).jpg",
+            "filepath": "mentah/Apel (483).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (46).jpg",
+            "filepath": "matang/Apel (46).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (136).jpg",
+            "filepath": "setengah_matang/Apel (136).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (243).jpg",
+            "filepath": "matang/Apel (243).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (437).jpg",
+            "filepath": "matang/Apel (437).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (338).jpg",
+            "filepath": "setengah_matang/Apel (338).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (297).jpg",
+            "filepath": "matang/Apel (297).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (18).jpg",
+            "filepath": "setengah_matang/Apel (18).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (474).jpg",
+            "filepath": "mentah/Apel (474).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (450).jpg",
+            "filepath": "setengah_matang/Apel (450).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (445).jpg",
+            "filepath": "setengah_matang/Apel (445).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (156).jpg",
+            "filepath": "setengah_matang/Apel (156).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (475).jpg",
+            "filepath": "mentah/Apel (475).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (250).jpg",
+            "filepath": "setengah_matang/Apel (250).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (13).jpg",
+            "filepath": "setengah_matang/Apel (13).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (477).jpg",
+            "filepath": "mentah/Apel (477).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (128).jpg",
+            "filepath": "mentah/Apel (128).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (135).jpg",
+            "filepath": "setengah_matang/Apel (135).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (10).jpg",
+            "filepath": "matang/Apel (10).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (129).jpg",
+            "filepath": "mentah/Apel (129).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (258).jpg",
+            "filepath": "mentah/Apel (258).jpg",
+            "actual_label": "mentah",
+            "predicted_label": "mentah",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (14).jpg",
+            "filepath": "setengah_matang/Apel (14).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (449).jpg",
+            "filepath": "setengah_matang/Apel (449).jpg",
+            "actual_label": "setengah_matang",
+            "predicted_label": "setengah_matang",
+            "correct": true,
+            "k_used": 7
+        },
+        {
+            "filename": "Apel (282).jpg",
+            "filepath": "matang/Apel (282).jpg",
+            "actual_label": "matang",
+            "predicted_label": "matang",
+            "correct": true,
+            "k_used": 7
+        }
+    ],
+    "prediction_files": {
+        "all_predictions": "test_predictions.csv",
+        "misclassified": "misclassified_predictions.csv"
+    }
 }

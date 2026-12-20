@@ -1,0 +1,2 @@
+﻿filename,filepath,actual_label,predicted_label,correct,k_used
+Apel (27).jpg,matang/Apel (27).jpg,matang,setengah_matang,False,7
